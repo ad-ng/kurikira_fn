@@ -23,7 +23,7 @@ Meta OAuth needs `META_APP_ID`, `META_LOGIN_CONFIG_ID`, `META_OAUTH_REDIRECT_URI
 
 ## Deployment
 
-Build with `npm run build` and serve `dist/` at `https://kurikira.ngogadigitals.com`. Set `VITE_API_BASE_URL=https://api.kurikira.ngogadigitals.com` at build time. Deploy the backend separately at that API origin, set `FRONTEND_ORIGIN=https://kurikira.ngogadigitals.com`, and use HTTPS so the admin session cookie is secure. Point Meta's webhook callback to `https://api.kurikira.ngogadigitals.com/webhooks/instagram` when that backend is live. Until then, the dev tunnel remains the webhook callback.
+Build with `npm run build` and serve `dist/` at `https://www.kurikira.com`. Set `VITE_API_BASE_URL=https://api.kurikira.com` at build time. Deploy the backend separately at that API origin, set `FRONTEND_ORIGIN=https://www.kurikira.com`, and use HTTPS so the admin session cookie is secure. Point Meta's webhook callback to `https://api.kurikira.com/webhooks/instagram` when that backend is live. Until then, the dev tunnel remains the webhook callback.
 
 Shared inbox, DM keyword automation, password reset, and team roles remain future work.
 
@@ -42,3 +42,5 @@ Client users manage their own workspace. Administrators also see **Users & clien
 In a campaign, enable **Ask questions in Instagram DMs**. The property-viewing template covers budget, location, bedrooms and visit time; edit, reorder or add up to ten questions with text, number or multiple-choice answers. Use **Enable message replies** for that Instagram account, then save the campaign. New campaigns can be saved paused while setup is completed.
 
 The opening DM includes the first question. Each recipient reply is saved to the lead before the next question is sent. The completion message includes the campaign link. Open a lead to view saved answers, progress, or stop the questionnaire. STOP/CANCEL replies also stop it. Existing sessions keep their original question order after edits. Instagram’s message webhook setup is required; live conversations should be tested from a second Instagram account before launch.
+
+Production Meta OAuth returns go to `https://www.kurikira.com/app`. In Amplify, build with `VITE_API_BASE_URL=https://api.kurikira.com`. The production build falls back to that API domain if the variable is unset; local development still defaults to `http://localhost:3000`.

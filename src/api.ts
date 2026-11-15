@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? 'https://api.kurikira.com' : 'http://localhost:3000')).trim().replace(/\/$/, '');
 
 export type QualificationQuestion = { id: string; label: string; prompt: string; type: 'TEXT' | 'NUMBER' | 'CHOICE'; options: string[] };
 export type QualificationFlow = { questions: QualificationQuestion[]; completionMessage: string };
