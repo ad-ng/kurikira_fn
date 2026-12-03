@@ -7,6 +7,7 @@ export type Campaign = {
   id: string;
   accountId: string;
   mediaId: string;
+  mediaPreview?: Pick<Reel, "id" | "thumbnailUrl" | "timestamp"> | null;
   keyword: string;
   replyText: string;
   publicReplyText: string | null;
@@ -25,8 +26,9 @@ export type Overview = {
   lastWebhookAt: string | null;
 };
 
-export type Account = { id: string; username: string | null; tokenExpiresAt: string | null; createdAt: string };
+export type Account = { id: string; username: string | null; tokenExpiresAt: string | null; createdAt: string; connectionStatus?: "connected" | "reconnect_required" | "disconnected"; blockedCapabilities?: string[] };
 export type Reel = { id: string; caption: string | null; permalink: string | null; thumbnailUrl: string | null; timestamp: string | null };
+export type ReelPage = { items: Reel[]; nextCursor: string | null; complete: boolean; refreshing?: boolean };
 export type WorkspaceNotification = { id: string; type: string; title: string; body: string; href: string; readAt: string | null; createdAt: string };
 export type NotificationPage = { notifications: WorkspaceNotification[]; unreadCount: number; nextCursor: string | null; fetchedAt: string };
 export type Profile = { id: string; email: string; role: UserRole; createdAt: string; emailNotificationsEnabled: boolean; notificationDigest: 'DAILY' | 'WEEKLY' | 'NONE'; client: { name: string } };
@@ -37,7 +39,7 @@ export type ManagedUser = User & { isActive: boolean; createdAt: string; client:
 export type UserInput = { email: string; clientName: string; role: UserRole; password?: string; isActive?: boolean };
 export type UserPage = { users: ManagedUser[]; total: number; page: number; pageSize: number };
 
-export type CommentStatus = 'PENDING' | 'IGNORED' | 'SENDING' | 'ACCEPTED' | 'REJECTED' | 'UNCERTAIN';
+export type CommentStatus = 'PENDING' | 'IGNORED' | 'SENDING' | 'ACCEPTED' | 'REJECTED' | 'UNCERTAIN' | 'CANCELLED';
 
 export type Comment = {
   id: string;
@@ -66,7 +68,24 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+const reads = new Map<string, Promise<unknown>>();
+
+export function invalidateWorkspaceReads() { reads.clear(); }
+
+function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (options.method && options.method !== 'GET') {
+    invalidateWorkspaceReads();
+    return send<T>(path, options).finally(invalidateWorkspaceReads);
+  }
+  if (options.signal) return send<T>(path, options);
+  const existing = reads.get(path);
+  if (existing) return existing as Promise<T>;
+  const pending = send<T>(path, options).finally(() => { if (reads.get(path) === pending) reads.delete(path); });
+  reads.set(path, pending);
+  return pending;
+}
+
+async function send<T>(path: string, options: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     credentials: 'include',
@@ -109,7 +128,13 @@ export const api = {
   connectUrl: () => request<{ url: string }>('/api/instagram/connect-url'),
   pendingInstagram: () => request<{ needsAccountId: boolean }>('/api/instagram/pending'),
   completeInstagram: (accountId: string) => request<{ account: Account }>('/api/instagram/complete', { method: 'POST', body: JSON.stringify({ accountId }) }),
-  reels: (accountId: string) => request<Reel[]>(`/api/accounts/${encodeURIComponent(accountId)}/reels`),
+  reels: (accountId: string, refresh = false) => request<Reel[]>(`/api/accounts/${encodeURIComponent(accountId)}/reels${refresh ? '?refresh=1' : ''}`),
+  reelPage: (accountId: string, options: { refresh?: boolean; after?: string } = {}) =>
+    request<ReelPage | Reel[]>(`/api/accounts/${encodeURIComponent(accountId)}/reels?${new URLSearchParams({
+      page: '1', ...(options.refresh ? { refresh: '1' } : {}), ...(options.after ? { after: options.after } : {})
+    })}`).then(result => Array.isArray(result) ? { items: result, nextCursor: null, complete: true } as ReelPage : result),
+  disconnectInstagram: (accountId: string) =>
+    request<{ disconnected: boolean; cancelled: number }>(`/api/accounts/${encodeURIComponent(accountId)}/connection`, { method: 'DELETE' }),
   campaigns: () => request<Campaign[]>('/api/campaigns'),
   comments: () => request<Comment[]>('/api/comments'),
   createCampaign: (data: Pick<Campaign, 'accountId' | 'mediaId' | 'keyword' | 'replyText' | 'publicReplyText' | 'qualificationFlow' | 'demoLink' | 'active'>) => request<Campaign>('/api/campaigns', { method: 'POST', body: JSON.stringify(data) }),

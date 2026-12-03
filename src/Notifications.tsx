@@ -12,9 +12,11 @@ export function useNotificationInbox(enabled: boolean) {
   const refresh = useCallback(async () => {
     // Polling never overlaps a read/load-more operation.
     if (!enabled || loading.current) return;
+    loading.current = true;
     const version = ++revision.current;
     try { const value = await api.notifications(); if (mounted.current && revision.current === version) { setPage(current => current.notifications.length > 20 && value.notifications.some(row => current.notifications.some(existing => existing.id === row.id)) ? { ...value, notifications: [...value.notifications, ...current.notifications.filter(row => !value.notifications.some(fresh => fresh.id === row.id))], nextCursor: current.nextCursor } : value); setError(''); } }
     catch (cause) { if (mounted.current && revision.current === version) setError(cause instanceof Error ? cause.message : 'Could not load notifications.'); }
+    finally { loading.current = false; }
   }, [enabled]);
   useEffect(() => {
     mounted.current = true;

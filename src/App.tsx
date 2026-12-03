@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Activity, ArrowDownRight, ArrowLeft, ArrowRight, BarChart3, Check, CircleAlert, CircleCheck, CircleDashed, Command, Eye, EyeOff, Instagram, LayoutDashboard, Link2, LockKeyhole, LogOut, MessageCircle, MoreHorizontal, Play, RefreshCw, Save, Search, Send, Settings2, ShieldCheck, Users, UsersRound, UserRound, Bell, Menu, X } from 'lucide-react';
-import { api, ApiError, type EmailChallenge, type Account, type Campaign, type Comment, type CommentStatus, type Overview, type Reel, type QualificationFlow, type User } from './api';
+import { api, ApiError, invalidateWorkspaceReads, type EmailChallenge, type Account, type Campaign, type Comment, type CommentStatus, type Overview, type QualificationFlow, type User } from './api';
 import { ReelImage, ReelPicker } from './ReelPicker';
 import { CampaignActions } from './CampaignActions';
 import { AnalyticsView } from './AnalyticsView';
@@ -35,10 +35,11 @@ function workspaceUrl({ view, campaignId, leadId, creating }: WorkspaceRoute) {
   return `${window.location.pathname}?${query}`;
 }
 
-type Filter = 'ALL' | 'ACCEPTED' | 'PENDING' | 'REJECTED' | 'NEEDS_REVIEW' | 'IGNORED';
+type Filter = 'ALL' | 'ACCEPTED' | 'PENDING' | 'REJECTED' | 'NEEDS_REVIEW' | 'IGNORED' | 'CANCELLED';
 
 const statusLabels: Record<CommentStatus, string> = {
-  ACCEPTED: 'Delivered', REJECTED: 'Rejected', PENDING: 'Pending', SENDING: 'Sending', UNCERTAIN: 'Needs review', IGNORED: 'Ignored'
+  ACCEPTED: 'Delivered', REJECTED: 'Rejected', PENDING: 'Pending', SENDING: 'Sending', UNCERTAIN: 'Needs review', IGNORED: 'Ignored',
+  CANCELLED: 'Cancelled'
 };
 
 function formatDate(value: string | null, withTime = true) {
@@ -298,18 +299,21 @@ function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, route, on
   const [statusNotice, setStatusNotice] = useState('');
   const current = campaigns.find((campaign) => campaign.id === route.campaignId);
   const isDetail = Boolean(route.campaignId || route.creating);
-  const [reelsByAccount, setReelsByAccount] = useState<Record<string, Reel[]>>({});
-  const campaignAccountIds = JSON.stringify([...new Set(campaigns.map((campaign) => campaign.accountId))].sort());
-  useEffect(() => {
-    if (isDetail) return;
-    let cancelled = false;
-    const accountIds: string[] = JSON.parse(campaignAccountIds);
-    void Promise.allSettled(accountIds.map(async (accountId) => {
-      const reels = await api.reels(accountId);
-      if (!cancelled) setReelsByAccount((current) => ({ ...current, [accountId]: reels }));
-    }));
-    return () => { cancelled = true; };
-  }, [campaignAccountIds, isDetail]);
+  const [disconnecting, setDisconnecting] = useState<string | null>(null);
+  const connectedAccounts = accounts.filter(account => !account.connectionStatus || account.connectionStatus === 'connected');
+  async function disconnect(account: Account) {
+    const name = account.username ? `@${account.username}` : account.id;
+    if (!window.confirm(`Disconnect ${name}? Pending replies and questionnaires will stop and campaigns will be paused. Replies already sent or in progress may still be delivered. Campaign and lead history will be kept.`)) return;
+    setDisconnecting(account.id);
+    setConnectError('');
+    try {
+      await api.disconnectInstagram(account.id);
+      setStatusNotice(`${name} was disconnected. Campaign and lead history is still available.`);
+      await onSaved();
+    } catch (cause) {
+      setConnectError(cause instanceof Error ? cause.message : 'Could not disconnect Instagram.');
+    } finally { setDisconnecting(null); }
+  }
   const backToList = () => onNavigate({ view: 'campaigns' });
   const accountLabel = (accountId: string) => {
     const account = accounts.find((item) => item.id === accountId);
@@ -324,17 +328,29 @@ function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, route, on
         <p>{route.creating ? 'Choose a Reel and set up your automatic reply.' : current ? `Instagram account ${accountLabel(current.accountId)} · Created ${formatDate(current.createdAt, false)}` : 'Choose a campaign to view and manage its settings.'}</p>
       </div>
       {current && !route.creating && <button className="campaign-status-button" onClick={() => onNavigate({ view: 'analytics', campaignId: current.id })}><BarChart3 size={17} />View analytics</button>}
-      {!isDetail && <div className="campaign-heading-actions"><button className="subtle-button" onClick={() => void connect()}><Instagram size={18} /> Connect Instagram</button>{accounts.length > 0 && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}</div>}
+      {!isDetail && <div className="campaign-heading-actions"><button className="subtle-button" onClick={() => void connect()}><Instagram size={18} /> Connect Instagram</button>{connectedAccounts.length > 0 && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}</div>}
     </div>
     {connectError && <div className="form-error">{connectError}</div>}
     {statusNotice && <div className="form-success" role="status">{statusNotice}</div>}
+    {!isDetail && accounts.length > 0 && <section className="panel campaign-list" aria-label="Instagram connections">
+      <div className="campaign-list-heading"><h2>Instagram connections</h2></div>
+      <ul>{accounts.map(account => <li key={account.id} className="campaign-list-row">
+        <div className="campaign-list-item"><div className="campaign-list-copy">
+          <strong>{accountLabel(account.id)}</strong>
+          <span>{account.connectionStatus === 'disconnected' ? 'Disconnected' : account.connectionStatus === 'reconnect_required' ? 'Reconnect required' : account.blockedCapabilities?.length ? 'Permissions need attention' : 'Connected'}</span>
+        </div></div>
+        <div className="campaign-list-action">{(account.connectionStatus && account.connectionStatus !== 'connected' || !!account.blockedCapabilities?.length) && <button type="button" className="subtle-button" onClick={() => void connect()}>Reconnect</button>}
+          {account.connectionStatus !== 'disconnected' && <button type="button" className="subtle-button" disabled={!!disconnecting} onClick={() => void disconnect(account)}>{disconnecting === account.id ? 'Disconnecting…' : 'Disconnect'}</button>}
+        </div>
+      </li>)}</ul>
+    </section>}
     {needsAccountId && <PendingAccount onSaved={onSaved} />}
-    {route.creating ? accounts.length > 0 ? <div className="panel editor-panel"><NewCampaign accounts={accounts} onSaved={async (campaign) => { await onSaved(); onNavigate({ view: 'campaigns', campaignId: campaign.id }, true); }} /></div> : <div className="panel empty-state"><strong>Connect your Instagram account</strong><p>Connect an account before creating a campaign.</p><button className="primary-button" onClick={() => void connect()}>Connect Instagram</button></div>
+    {route.creating ? connectedAccounts.length > 0 ? <div className="panel editor-panel"><NewCampaign accounts={connectedAccounts} onSaved={async (campaign) => { await onSaved(); onNavigate({ view: 'campaigns', campaignId: campaign.id }, true); }} /></div> : <div className="panel empty-state"><strong>Connect your Instagram account</strong><p>Connect an account before creating a campaign.</p><button className="primary-button" onClick={() => void connect()}>Connect Instagram</button></div>
       : route.campaignId ? current ? <div className="panel editor-panel"><CampaignEditor key={current.id} campaign={current} onSaved={onSaved} onDeleted={() => { setStatusNotice(`${current.keyword}: campaign deleted.`); onNavigate({ view: 'campaigns' }, true); }} /></div> : <div className="panel empty-state"><strong>Campaign not found</strong><p>This campaign may no longer be available in your workspace.</p><button className="subtle-button" onClick={backToList}>View all campaigns <ArrowRight size={16} /></button></div>
       : campaigns.length ? <section className="panel campaign-list" aria-label="Campaign list">
         <div className="campaign-list-heading"><h2>All campaigns</h2><span>{campaigns.length} {campaigns.length === 1 ? 'campaign' : 'campaigns'} · {campaigns.filter((campaign) => campaign.active).length} active</span></div>
         <ul>{campaigns.map((campaign) => <li key={campaign.id} className="campaign-list-row"><a className="campaign-list-item" href={workspaceUrl({ view: 'campaigns', campaignId: campaign.id })} onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate({ view: 'campaigns', campaignId: campaign.id }); }}>
-          <ReelImage reel={reelsByAccount[campaign.accountId]?.find((reel) => reel.id === campaign.mediaId)} className="campaign-list-thumbnail" alt={`Reel preview for ${campaign.keyword}`} />
+          <ReelImage reel={campaign.mediaPreview ?? undefined} className="campaign-list-thumbnail" alt={`Reel preview for ${campaign.keyword}`} />
           <div className="campaign-list-copy"><strong>{campaign.keyword}</strong><span>{accountLabel(campaign.accountId)} · Reel {campaign.mediaId}</span><p>{campaign.replyText}</p></div>
           <div className="campaign-list-meta"><span className={`feature-state ${campaign.active ? '' : 'paused'}`}><span />{campaign.active ? 'Active' : 'Paused'}</span><small>Created {formatDate(campaign.createdAt, false)}</small></div>
           <ArrowRight size={19} className="campaign-list-arrow" />
@@ -346,7 +362,7 @@ function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, route, on
 function ActivityView({ comments }: { comments: Comment[] }) {
   const [filter, setFilter] = useState<Filter>('ALL');
   const [search, setSearch] = useState('');
-  const filters: { id: Filter; label: string }[] = [{ id: 'ALL', label: 'All' }, { id: 'ACCEPTED', label: 'Delivered' }, { id: 'PENDING', label: 'Pending' }, { id: 'NEEDS_REVIEW', label: 'Needs review' }, { id: 'REJECTED', label: 'Rejected' }, { id: 'IGNORED', label: 'Ignored' }];
+  const filters: { id: Filter; label: string }[] = [{ id: 'ALL', label: 'All' }, { id: 'ACCEPTED', label: 'Delivered' }, { id: 'PENDING', label: 'Pending' }, { id: 'NEEDS_REVIEW', label: 'Needs review' }, { id: 'REJECTED', label: 'Rejected' }, { id: 'IGNORED', label: 'Ignored' }, { id: 'CANCELLED', label: 'Cancelled' }];
   const visible = useMemo(() => comments.filter((comment) => (filter === 'ALL' || (filter === 'NEEDS_REVIEW' ? ['UNCERTAIN', 'SENDING'].includes(comment.status) : comment.status === filter)) && (!search || `${comment.text} ${comment.commentId} ${comment.mediaId}`.toLowerCase().includes(search.toLowerCase()))), [comments, filter, search]);
   return <><div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> DELIVERY HISTORY</div><h1>Every interaction<span className="heading-dot">.</span></h1><p>See what happened after each comment, from trigger to private reply.</p></div><div className="heading-badge"><Activity size={18} /> {comments.length} recent events</div></div><section className="panel activity-panel"><div className="activity-toolbar"><div className="filter-tabs" role="group" aria-label="Filter comment status">{filters.map((item) => <button key={item.id} className={filter === item.id ? 'selected' : ''} onClick={() => setFilter(item.id)}>{item.label}</button>)}</div><div className="search-wrap"><Search size={17} /><input aria-label="Search comments" placeholder="Search comments..." value={search} onChange={(event) => setSearch(event.target.value)} /></div></div><ActivityTable comments={visible} /><div className="activity-footer"><span>Showing {visible.length} of the latest {comments.length} comments</span><span>Times shown in Kigali (CAT)</span></div></section><div className="review-note"><CircleAlert size={19} /><p><strong>Uncertain or stuck sends need manual review.</strong> The system does not retry them automatically, so no one receives a duplicate private reply.</p></div></>;
 }
@@ -386,26 +402,58 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async () => {
+  const activeRefresh = useRef<Promise<void> | null>(null);
+  const sessionGeneration = useRef(0);
+  const refresh = useCallback((scope: 'all' | 'campaigns' | 'activity' | 'overview' = 'all') => {
+    if (activeRefresh.current) return activeRefresh.current;
+    const generation = sessionGeneration.current;
     setLoading(true); setError('');
-    try {
-      const [nextOverview, nextAccounts, nextCampaigns, nextComments, nextPending] = await Promise.all([api.overview(), api.accounts(), api.campaigns(), api.comments(), api.pendingInstagram(), refreshSession(), inbox.refresh()]);
-      setOverview(nextOverview); setAccounts(nextAccounts); setCampaigns(nextCampaigns); setComments(nextComments); setNeedsAccountId(nextPending.needsAccountId); setUsersRefreshKey((key) => key + 1);
-    } catch (cause) {
+    const current = async <T,>(read: Promise<T>, write: (value: T) => void) => {
+      const value = await read;
+      if (sessionGeneration.current === generation) write(value);
+    };
+    const task = Promise.all([
+      ...(scope === 'all' || scope === 'overview' ? [current(api.overview(), setOverview)] : []),
+      ...(scope === 'all' || scope === 'campaigns' ? [
+        current(api.accounts(), setAccounts), current(api.campaigns(), setCampaigns),
+        current(api.pendingInstagram(), ({ needsAccountId: pending }) => setNeedsAccountId(pending))
+      ] : []),
+      ...(scope === 'all' || scope === 'activity' || scope === 'overview' ? [current(api.comments(), setComments)] : []),
+    ]).then(() => {}).catch(cause => {
+      if (sessionGeneration.current !== generation) return;
       if (cause instanceof ApiError && cause.status === 401) { setAuthenticated(false); return; }
       setError(cause instanceof Error ? cause.message : 'Unable to load workspace data.');
-    } finally { setLoading(false); }
-  }, [refreshSession, inbox.refresh]);
+    }).finally(() => {
+      if (activeRefresh.current === task) activeRefresh.current = null;
+      if (sessionGeneration.current === generation) setLoading(false);
+    });
+    activeRefresh.current = task;
+    return task;
+  }, []);
+
+  const refreshCampaigns = useCallback(async () => {
+    await activeRefresh.current;
+    await refresh('campaigns');
+  }, [refresh]);
 
   useEffect(() => { api.session().then(({ authenticated: value, user: current }) => { setUser(current); setAuthenticated(value); }).catch(() => { setAuthenticated(false); setError('Backend unavailable. Check that the NestJS server is running.'); }); }, []);
   useEffect(() => { const query = new URLSearchParams(window.location.search); const outcome = query.get('instagram'); if (outcome) { navigate({ view: 'campaigns' }, true); const detail = query.get('detail'); const reason = detail === 'missing_response' ? 'Meta returned without an authorization code or state.' : detail === 'state_mismatch' ? 'The Meta login state expired or did not match. Start the connection again.' : detail === 'token_exchange' ? 'Meta rejected the authorization code exchange.' : detail === 'account_discovery' ? 'Meta granted access, but did not return a discoverable Instagram professional account.' : detail === 'subscription' ? 'The account was granted, but Meta rejected the comment webhook subscription.' : 'Check the backend logs for the reason.'; setConnectionNotice(outcome === 'connected' ? 'Instagram connected. Choose a Reel to create your campaign.' : outcome === 'needs_account' ? 'Meta granted access. Enter your Instagram account ID below to finish connecting it.' : outcome === 'denied' ? 'Meta cancelled or denied the Instagram connection. Please check the Meta login permissions and try again.' : `Instagram connection failed: ${reason}`); } }, [navigate]);
   useEffect(() => { if (authenticated) void refresh(); }, [authenticated, refresh]);
-  useEffect(() => { if (!authenticated) return; const timer = setInterval(() => void refresh(), 30000); return () => clearInterval(timer); }, [authenticated, refresh]);
+  useEffect(() => {
+    if (!authenticated) return;
+    const updateVisibleView = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (view === 'campaigns' || view === 'overview' || view === 'activity') void refresh(view);
+      if (view === 'analytics' || view === 'leads') setUsersRefreshKey(key => key + 1);
+    };
+    const timer = setInterval(updateVisibleView, 30000);
+    return () => clearInterval(timer);
+  }, [authenticated, refresh, view]);
 
-  async function logout() { try { await api.logout(); } finally { setAuthenticated(false); setUser(null); setOverview(null); setAccounts([]); setNeedsAccountId(false); setCampaigns([]); setComments([]); } }
+  async function logout() { sessionGeneration.current++; activeRefresh.current = null; invalidateWorkspaceReads(); try { await api.logout(); } finally { setAuthenticated(false); setUser(null); setOverview(null); setAccounts([]); setNeedsAccountId(false); setCampaigns([]); setComments([]); } }
 
   if (authenticated === null) return <div className="loading-screen"><Brand /><RefreshCw className="spin" size={24} /></div>;
   if (!authenticated) return <Login onLogin={() => { setError(''); void api.session().then(({ user: current }) => setUser(current)); setAuthenticated(true); }} />;
 
-  return <div className="app-shell"><Sidebar view={view} onView={setView} onLogout={() => void logout()} user={user} /><MobileNavigation open={mobileMenuOpen} onClose={closeMobileMenu} view={view} onView={setView} user={user} onLogout={() => void logout()} /><div className="main-shell"><Topbar menuOpen={mobileMenuOpen} onMenu={() => setMobileMenuOpen(true)} view={view} inbox={inbox} user={user} onNotifications={() => setView('notifications')} onProfile={() => setView('profile')} onRefresh={() => { if (view === 'notifications') { void inbox.refresh(); return; } if (['users', 'analytics', 'leads'].includes(view)) setUsersRefreshKey((key) => key + 1); else void refresh(); }} refreshing={loading} /><main className="main-content">{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'profile' ? <Profile /> : view === 'notifications' ? <Notifications inbox={inbox} onProfile={() => setView('profile')} onOpen={(href) => { if (!href.startsWith('/app?')) return; const target = new URL(href, window.location.origin); const nextView = target.searchParams.get('view'); if (!['overview', 'campaigns', 'activity', 'analytics', 'leads', 'profile'].includes(nextView || '')) return; navigate({ view: nextView as View, leadId: target.searchParams.get('lead') || undefined, campaignId: target.searchParams.get('campaign') || undefined }); }} /> : view === 'analytics' ? <AnalyticsView campaigns={campaigns} campaignId={route.campaignId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'analytics', campaignId: id || undefined })} onOpenCampaign={(id) => navigate({ view: 'campaigns', campaignId: id })} onLeads={(id) => navigate({ view: 'leads', campaignId: id })} /> : view === 'leads' ? <LeadManagement campaigns={campaigns} campaignId={route.campaignId} leadId={route.leadId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'leads', campaignId: id || undefined })} onOpen={(id) => navigate({ view: 'leads', campaignId: route.campaignId, leadId: id })} onClose={() => navigate({ view: 'leads', campaignId: route.campaignId })} /> : view === 'users' ? user?.role === 'ADMIN' ? <UserManagement currentUser={user} onSessionChanged={refreshSession} refreshKey={usersRefreshKey} /> : <div className="panel empty-state"><strong>Administrator access required</strong><p>User management is available to administrators.</p><button className="subtle-button" onClick={() => setView('overview')}>Back to overview <ArrowRight size={16} /></button></div> : !overview ? <div className="content-loading"><RefreshCw className="spin" size={26} /><span>Loading your workspace...</span></div> : view === 'overview' ? <OverviewView overview={overview} campaigns={campaigns} comments={comments} onView={setView} /> : view === 'campaigns' ? <CampaignsView campaigns={campaigns} accounts={accounts} needsAccountId={needsAccountId} onSaved={refresh} route={route} onNavigate={navigate} /> : <ActivityView comments={comments} />}</main><footer className="main-footer"><span>{user?.email || 'kurikira'} · NGOGA Digitals</span><span>Made to turn interest into conversation <ArrowDownRight size={14} /></span></footer></div></div>;
+  return <div className="app-shell"><Sidebar view={view} onView={setView} onLogout={() => void logout()} user={user} /><MobileNavigation open={mobileMenuOpen} onClose={closeMobileMenu} view={view} onView={setView} user={user} onLogout={() => void logout()} /><div className="main-shell"><Topbar menuOpen={mobileMenuOpen} onMenu={() => setMobileMenuOpen(true)} view={view} inbox={inbox} user={user} onNotifications={() => setView('notifications')} onProfile={() => setView('profile')} onRefresh={() => { if (view === 'notifications') { void inbox.refresh(); return; } if (['users', 'analytics', 'leads'].includes(view)) setUsersRefreshKey((key) => key + 1); else void refresh(); }} refreshing={loading} /><main className="main-content">{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'profile' ? <Profile /> : view === 'notifications' ? <Notifications inbox={inbox} onProfile={() => setView('profile')} onOpen={(href) => { if (!href.startsWith('/app?')) return; const target = new URL(href, window.location.origin); const nextView = target.searchParams.get('view'); if (!['overview', 'campaigns', 'activity', 'analytics', 'leads', 'profile'].includes(nextView || '')) return; navigate({ view: nextView as View, leadId: target.searchParams.get('lead') || undefined, campaignId: target.searchParams.get('campaign') || undefined }); }} /> : view === 'analytics' ? <AnalyticsView campaigns={campaigns} campaignId={route.campaignId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'analytics', campaignId: id || undefined })} onOpenCampaign={(id) => navigate({ view: 'campaigns', campaignId: id })} onLeads={(id) => navigate({ view: 'leads', campaignId: id })} /> : view === 'leads' ? <LeadManagement campaigns={campaigns} campaignId={route.campaignId} leadId={route.leadId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'leads', campaignId: id || undefined })} onOpen={(id) => navigate({ view: 'leads', campaignId: route.campaignId, leadId: id })} onClose={() => navigate({ view: 'leads', campaignId: route.campaignId })} /> : view === 'users' ? user?.role === 'ADMIN' ? <UserManagement currentUser={user} onSessionChanged={refreshSession} refreshKey={usersRefreshKey} /> : <div className="panel empty-state"><strong>Administrator access required</strong><p>User management is available to administrators.</p><button className="subtle-button" onClick={() => setView('overview')}>Back to overview <ArrowRight size={16} /></button></div> : !overview ? <div className="content-loading"><RefreshCw className="spin" size={26} /><span>Loading your workspace...</span></div> : view === 'overview' ? <OverviewView overview={overview} campaigns={campaigns} comments={comments} onView={setView} /> : view === 'campaigns' ? <CampaignsView campaigns={campaigns} accounts={accounts} needsAccountId={needsAccountId} onSaved={refreshCampaigns} route={route} onNavigate={navigate} /> : <ActivityView comments={comments} />}</main><footer className="main-footer"><span>{user?.email || 'kurikira'} · NGOGA Digitals</span><span>Made to turn interest into conversation <ArrowDownRight size={14} /></span></footer></div></div>;
 }

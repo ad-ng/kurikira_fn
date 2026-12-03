@@ -52,7 +52,7 @@ function LeadEditor({ id, onClose, onSaved }: { id: string; onClose: () => void;
     if (!questionnaireActive) return;
     let cancelled = false, refreshing = false;
     const timer = setInterval(() => {
-      if (refreshing || locked.current) return;
+      if (refreshing || locked.current || document.visibilityState !== 'visible') return;
       refreshing = true;
       api.lead(id).then((item) => { if (!cancelled) applyLatest(item, true); }).catch(() => {}).finally(() => { refreshing = false; });
     }, 5000);
