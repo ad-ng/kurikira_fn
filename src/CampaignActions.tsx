@@ -7,13 +7,14 @@ type Action = 'pause' | 'delete';
 type Props = {
   campaign: Campaign;
   disabled?: boolean;
+  resumeRestricted?: boolean;
   onSaved: () => Promise<void>;
   onDeleted: () => void;
   onNotice: (message: string) => void;
   onStatusChanged?: (active: boolean) => void;
 };
 
-export function CampaignActions({ campaign, disabled = false, onSaved, onDeleted, onNotice, onStatusChanged }: Props) {
+export function CampaignActions({ campaign, disabled = false, resumeRestricted = false, onSaved, onDeleted, onNotice, onStatusChanged }: Props) {
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -77,7 +78,7 @@ export function CampaignActions({ campaign, disabled = false, onSaved, onDeleted
 
   return <>
     <div className="campaign-actions">
-      <button className="campaign-status-button" type="button" disabled={disabled || busy} onClick={() => campaign.active ? requestAction('pause') : void execute('resume')} aria-label={`${campaign.active ? 'Pause' : 'Resume'} campaign ${campaign.keyword}`}>
+      <button className="campaign-status-button" type="button" disabled={disabled || busy || (!campaign.active && resumeRestricted)} onClick={() => campaign.active ? requestAction('pause') : void execute('resume')} aria-label={`${campaign.active ? 'Pause' : 'Resume'} campaign ${campaign.keyword}`}>
         {busy && !action ? <RefreshCw size={15} className="spin" /> : campaign.active ? <Pause size={15} /> : <Play size={15} />}
         {busy && !action ? 'Saving…' : campaign.active ? 'Pause campaign' : 'Resume campaign'}
       </button>

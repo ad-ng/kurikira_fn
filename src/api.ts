@@ -72,7 +72,7 @@ const reads = new Map<string, Promise<unknown>>();
 
 export function invalidateWorkspaceReads() { reads.clear(); }
 
-function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (options.method && options.method !== 'GET') {
     invalidateWorkspaceReads();
     return send<T>(path, options).finally(invalidateWorkspaceReads);

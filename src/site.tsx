@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, MessageCircle } from 'lucide-react';
+import { billingApi } from './billing-api';
 
 const CONTACT_EMAIL = 'info@ngogadigitals.com';
 const COMPANY_URL = 'https://www.ngogadigitals.com/';
@@ -54,6 +55,13 @@ function ContactSection() {
 }
 
 export function Landing() {
+  const [offer, setOffer] = useState<Awaited<ReturnType<typeof billingApi.offer>> | null>(null);
+  useEffect(() => {
+    let live = true;
+    billingApi.offer().then(result => { if (live) setOffer(result); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const trial = Boolean(offer?.trialDays);
   useEffect(() => {
     const target = window.location.hash.slice(1);
     if (target) requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView());
@@ -77,8 +85,8 @@ export function Landing() {
         <div className="site-hero-copy">
           <h1 id="site-title"><span>They comment.</span><span>You connect.</span></h1>
           <p>Automatically send a private Instagram reply with your link when someone comments your keyword on a Reel.</p>
-          <a className="site-button" href="/app">Get started free <ArrowRight size={20} /></a>
-          <p className="site-hero-note">No payment details. For Instagram professional accounts.</p>
+          <a className="site-button" href="/app">{trial ? `Start your ${offer?.trialDays}-day free trial` : 'Open workspace'} <ArrowRight size={20} /></a>
+          <p className="site-hero-note">{trial && 'No payment details needed for the trial. '}For Instagram professional accounts.</p>
           <a className="site-text-link" href="#how">See how it works <span aria-hidden="true">↓</span></a>
         </div>
         <div className="hero-orbits" aria-hidden="true">
@@ -102,7 +110,16 @@ export function Landing() {
         <div className="site-features-copy"><h2 id="features-title">Less copying.<br />More control.</h2><p>Send the resource or product link they asked for, in the words you choose.</p></div>
         <ul><li><Check size={20} /> Choose exactly which Reel and keyword to use.</li><li><Check size={20} /> Edit your message or pause your campaign.</li><li><Check size={20} /> Review delivered, rejected, and uncertain sends.</li></ul>
       </section>
-      <section className="site-pricing site-section conversation-pattern" id="pricing" aria-labelledby="price-title"><div><h2 id="price-title">Start with one Reel.</h2><p>All currently available features are free. Connect your account, create a campaign, and see where the conversation goes.</p></div><div className="site-price"><strong>Free.</strong><p>No payment details required.</p><ul><li>Keyword-based campaigns</li><li>Private replies with your link</li><li>Campaign controls and delivery activity</li></ul><a className="site-button" href="/app">Get started free <ArrowRight size={20} /></a></div></section>
+      <section className="site-pricing site-section conversation-pattern" id="pricing" aria-labelledby="price-title">
+        <div><h2 id="price-title">{offer?.name || 'Kurikira'} subscription</h2><p>{offer?.description || 'Access Kurikira workspace features.'}</p></div>
+        <div className="site-price">
+          <strong>{offer?.available ? `${new Intl.NumberFormat('en-RW').format(offer.amount)} ${offer.currency}` : offer ? 'Purchases paused' : 'See billing'}</strong>
+          {offer?.available && <p>Every {offer.durationDays} days. Renew manually with Mobile Money.</p>}
+          {trial && <p>New eligible customers get {offer?.trialDays} free days, with no payment details required.</p>}
+          {!!offer?.features.length && <ul>{offer.features.map((feature, index) => <li key={index}>{feature}</li>)}</ul>}
+          <a className="site-button" href="/app">{trial ? 'Get started free' : 'Open workspace'} <ArrowRight size={20} /></a>
+        </div>
+      </section>
       <section className="site-faq site-section" id="faq"><h2>Before you begin.</h2><div className="site-faq-list"><details open><summary>Which Instagram account do I need?</summary><p>An Instagram professional account that can be connected through Meta. You authorize the connection in Meta’s own flow.</p></details><details><summary>Does every comment get a reply?</summary><p>No. Only comments containing your keyword as a whole word on your selected Reel match. Delivery also depends on Meta’s platform rules and availability.</p></details><details><summary>Can I edit or pause a campaign?</summary><p>Yes. Change the Reel, keyword, message, or link in your workspace, or pause the campaign whenever you need to.</p></details><details><summary>What happens if a reply is not delivered?</summary><p>Review your workspace’s delivery activity for rejected or uncertain sends. Contact support if you need help understanding a result.</p></details></div></section>
       <ContactSection />
     </main>
