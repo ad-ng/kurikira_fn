@@ -2,7 +2,7 @@
 
 React + TypeScript dashboard for the NGOGA Digitals Instagram comment-to-DM service. This frontend connects to the NestJS backend in `kurikira_bn`. It never receives the Meta app secret or Instagram access token.
 
-The public landing page is at `/`, the workspace is at `/app`, and the privacy policy and terms are at `/privacy` and `/terms`. Public pages render without the backend. Configure the static host to serve `index.html` for these routes (SPA fallback). The support form opens a prefilled email draft to `info@ngogadigitals.com`; it does not submit to a server. Review the legal copy against the deployed backend's actual data retention and infrastructure before publishing.
+The public landing page is at `/` and the workspace is at `/app`. The privacy policy, terms, and data deletion instructions live in standalone HTML at `/privacy/`, `/terms/`, and `/data-deletion/`. Edit their source files under `public/`. The legal text is readable without JavaScript, a login, or backend access. The support form opens a prefilled email draft to `info@ngogadigitals.com` without submitting to a server.
 
 ## Local setup
 
@@ -24,6 +24,70 @@ Meta OAuth needs `META_APP_ID`, `META_LOGIN_CONFIG_ID`, `META_OAUTH_REDIRECT_URI
 ## Deployment
 
 Build with `npm run build` and serve `dist/` at `https://www.kurikira.com`. Set `VITE_API_BASE_URL=https://api.kurikira.com` at build time. Deploy the backend separately at that API origin, set `FRONTEND_ORIGIN=https://www.kurikira.com`, and use HTTPS so the admin session cookie is secure. Point Meta's webhook callback to `https://api.kurikira.com/webhooks/instagram` when that backend is live. Until then, the dev tunnel remains the webhook callback.
+
+### AWS Amplify Hosting
+
+Set the build artifact directory to `dist`. In **Hosting → Rewrites and redirects → Manage redirects**, use these rules in order. Replace any earlier rule that matches one of these paths. If a broader SPA fallback is needed for other routes, place it below these rules and exclude real files such as the legal `index.html` files, `/robots.txt`, stylesheets, scripts, and images. The routes in this repository only need the rules below.
+
+```json
+[
+  { "source": "/privacy", "target": "/privacy/index.html", "status": "200", "condition": null },
+  { "source": "/privacy/", "target": "/privacy/index.html", "status": "200", "condition": null },
+  { "source": "/terms", "target": "/terms/index.html", "status": "200", "condition": null },
+  { "source": "/terms/", "target": "/terms/index.html", "status": "200", "condition": null },
+  { "source": "/data-deletion", "target": "/data-deletion/index.html", "status": "200", "condition": null },
+  { "source": "/data-deletion/", "target": "/data-deletion/index.html", "status": "200", "condition": null },
+  { "source": "/app", "target": "/index.html", "status": "200", "condition": null },
+  { "source": "/app/", "target": "/index.html", "status": "200", "condition": null }
+]
+```
+
+Use an internal `200` rewrite for `/app` so its path and OAuth query string stay in the browser URL. See the [Amplify Hosting rewrite documentation](https://docs.aws.amazon.com/amplify/hosting/userguide/redirects.html).
+
+### S3 and CloudFront
+
+Upload the contents of `dist/` to the origin prefix served by the distribution. Set the CloudFront default root object to `index.html`. Keep the existing origin access controls. Ensure HTML is served as `text/html`, CSS as `text/css`, and `robots.txt` as `text/plain`.
+
+Publish the function below with CloudFront Functions runtime 2.0 and associate it with the **viewer request** event on the cache behavior serving these paths. If that behavior already has a viewer-request function, merge these exact matches ahead of any general SPA fallback. These matches work with an S3 REST or website origin and preserve the browser URL and query string. Serve explicit file URLs directly. Keep unknown URLs as errors.
+
+```js
+function handler(event) {
+  var request = event.request;
+
+  switch (request.uri) {
+    case '/privacy':
+    case '/privacy/':
+      request.uri = '/privacy/index.html';
+      break;
+    case '/terms':
+    case '/terms/':
+      request.uri = '/terms/index.html';
+      break;
+    case '/data-deletion':
+    case '/data-deletion/':
+      request.uri = '/data-deletion/index.html';
+      break;
+    case '/app':
+    case '/app/':
+      request.uri = '/index.html';
+      break;
+  }
+
+  return request;
+}
+```
+
+After the distribution update, invalidate previously cached responses for the changed viewer paths and their target objects. See the [CloudFront viewer-request event documentation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/functions-event-structure.html).
+
+### Verify the public URLs before publishing in Meta
+
+Check both slash variants of each legal path, the explicit `index.html` URLs, and `/robots.txt` using `GET` and `HEAD` with a normal user agent and `facebookexternalhit/1.1`. Confirm that the canonical legal URLs return `200` and the raw HTML contains the full text. Check that `/app?rewrite-check=1` serves the workspace shell with a `200` response and keeps the query string in the address bar. The robots file asks crawlers to skip the workspace. Authentication still controls workspace access.
+
+| Meta App Settings field | URL |
+| --- | --- |
+| Privacy Policy URL | `https://www.kurikira.com/privacy/` |
+| Terms of Service URL, if shown | `https://www.kurikira.com/terms/` |
+| User Data Deletion → Data Deletion Instructions URL | `https://www.kurikira.com/data-deletion/` |
 
 Shared inbox, DM keyword automation, password reset, and team roles remain future work.
 

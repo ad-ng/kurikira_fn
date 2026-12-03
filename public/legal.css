@@ -1,0 +1,161 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --paper: #fff;
+  --ink: #202a3c;
+  --deep: #1a2333;
+  --accent: #f2a78b;
+  --gutter: clamp(20px, 5vw, 64px);
+}
+
+::selection {
+  background: #f6d4c7;
+  color: #262d3e;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.7 Manrope, Arial, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.14em;
+}
+
+a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+
+.layout {
+  width: min(100% - 2 * var(--gutter), 78rem);
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto var(--gutter);
+  padding: 0.65rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  inset-block-start: 0.5rem;
+  transform: none;
+}
+
+.site-header,
+.site-footer {
+  background: var(--deep);
+  color: var(--paper);
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.site-header a,
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.site-header img {
+  display: block;
+  width: clamp(108px, 21vw, 168px);
+  height: auto;
+}
+
+.home-link,
+.site-footer a {
+  font-weight: 700;
+}
+
+.home-link {
+  color: var(--accent);
+  text-align: end;
+}
+
+.legal-hero {
+  padding-block: clamp(2rem, 6vw, 5rem);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.legal-hero h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 6vw, 4.75rem);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.legal-hero p {
+  margin: 0.8rem 0 0;
+}
+
+.legal-content {
+  max-width: 46rem;
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+  overflow-wrap: anywhere;
+}
+
+.legal-content p {
+  margin: 0;
+}
+
+.legal-intro {
+  font-size: clamp(1.125rem, 2.7vw, 1.5rem);
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.legal-content section {
+  margin-block-start: 2rem;
+}
+
+.legal-content h2 {
+  margin: 0 0 0.45rem;
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.footer-layout,
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+}
+
+.footer-layout {
+  justify-content: space-between;
+  padding-block: 1rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer [aria-current="page"] {
+  text-decoration-thickness: 0.14em;
+}

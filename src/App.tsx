@@ -166,7 +166,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
         <button className="subtle-button" style={{ display: 'block', marginTop: 12 }} disabled={busy} type="button" onClick={() => changeStep(step === 'login' ? 'register' : 'login')}>{step === 'login' ? 'New here? Create an account' : 'Back to sign in'}</button>
         {codeStep && <button className="subtle-button" style={{ display: 'block', marginTop: 12 }} disabled={busy} type="button" onClick={() => changeStep(step === 'verify' ? 'register' : 'forgot')}>Use a different email</button>}
         <div className="login-secure"><ShieldCheck size={17} /> Your Instagram credentials stay with Meta</div>
-        <p className="login-legal">By using Kurikira, you agree to our <a href="/terms">Terms &amp; conditions</a> and acknowledge our <a href="/privacy">Privacy policy</a>. <a href="/">About Kurikira</a></p>
+        <p className="login-legal">By using Kurikira, you agree to our <a href="/terms/">Terms &amp; conditions</a> and acknowledge our <a href="/privacy/">Privacy policy</a>. <a href="/">About Kurikira</a></p>
       </div>
     </section>
   </div>;
