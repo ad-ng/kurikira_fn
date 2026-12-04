@@ -8,7 +8,7 @@ export type Grant = { id: string; startsAt: string; endsAt: string | null; revok
 export type Subscription = {
   status: AccessStatus; allowed: boolean; suspended: boolean;
   trial: (Period & { id: string }) | null; paid: Period | null; scheduled: Period | null; manual: Grant | null;
-  paidEndsAt: string | null; trialDaysRemaining: number; paidDaysRemaining: number;
+  paidEndsAt: string | null; prepaidThrough: string | null; trialDaysRemaining: number; paidDaysRemaining: number;
 };
 export type Plan = {
   id: string; name: string; description: string; features: string[]; amount: number; currency: string;
@@ -18,7 +18,8 @@ export type Payment = {
   id: string; status: PaymentStatus; amount: number; currency: string; durationDays: number; planName: string;
   environment: Environment; provider: string; failureCode: string | null; createdAt: string; verifiedAt: string | null;
 };
-export type Provider = { id: string; name: string; prefix: string; currency: string; min: string; max: string; status: string; pinInstructions: string[] };
+export type Provider = { id: string; name: string; prefix: string; currency: string; min: string; max: string; minMonths: number; maxMonths: number; status: string; pinInstructions: string[] };
+export type CheckoutQuote = { provider: string; phone: string; months: number; expectedAmount: number; expectedDurationDays: number; expectedCurrency: string };
 export type BillingSummary = { plan: Plan; subscription: Subscription; enforcementEnabled: boolean };
 export type Dashboard = BillingSummary & { payments: Payment[]; openPayment: Payment | null; page: number; count: number };
 export type Workspace = {
@@ -54,7 +55,7 @@ export const billingApi = {
   dashboard: (page: number) => request<Dashboard>(`${base}?page=${page}`),
   providers: () => request<{ environment: Environment; providers: Provider[] }>(`${base}/providers`),
   payment: (id: string, signal?: AbortSignal) => request<Payment>(`${base}/payments/${encodeURIComponent(id)}`, { signal }),
-  initiate: (data: { provider: string; phone: string; expectedAmount: number; expectedDurationDays: number; idempotencyKey: string }) =>
+  initiate: (data: CheckoutQuote & { idempotencyKey: string }) =>
     request<Payment>(`${base}/payments`, { method: 'POST', body: JSON.stringify(data) }),
   overview: () => request<AdminOverview>(admin),
   workspaces: (query: URLSearchParams) => request<Page<Workspace>>(`${admin}/workspaces?${query}`),

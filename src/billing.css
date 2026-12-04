@@ -36,3 +36,101 @@
 .billing-events li { display:grid; gap:4px; padding:10px; border:1px solid #eeebf2; border-radius:8px; overflow-wrap:anywhere; }
 .billing-events span,.billing-events small { font-size:12px; }
 @media(max-width:760px) { .billing-grid { grid-template-columns:minmax(0,1fr); gap:0; } .billing-banner { flex-wrap:wrap; } .billing-banner button { margin-inline-start:0; } }
+
+.client-billing-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+}
+.client-billing-card {
+  gap: 20px;
+}
+.client-billing-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.client-billing-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #f4edff;
+  color: #552a85;
+}
+.client-plan {
+  display: grid;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 16px;
+  background: #f8f6fc;
+}
+.client-access-paid, .client-payment-completed {
+  background: #edf8f1;
+  color: #1a593c;
+}
+.client-access-expired_trial, .client-access-expired_subscription, .client-access-suspended,
+.client-billing-sandbox, .client-payment-uncertain {
+  background: #fff5e6;
+  color: #713d12;
+}
+.client-payment-failed {
+  background: #fff2f2;
+  color: #8a2834;
+}
+.client-billing-details, .client-checkout-total {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.client-billing-details > div, .client-checkout-total > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.client-billing-details > div {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eeebf2;
+}
+.client-billing-details dt, .client-checkout-total dt, .client-checkout-timing, #billing-month-length {
+  color: #525065;
+  font-size: 13px;
+}
+.client-billing-details dd, .client-checkout-total dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.client-billing-sandbox, .client-checkout-total {
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.client-billing-sandbox {
+  font-size: 14px;
+}
+.client-checkout-total {
+  background: #f8f6fc;
+}
+.client-checkout-total > div:last-child {
+  padding-top: 9px;
+  border-top: 1px solid #e6deef;
+}
+.client-checkout-total > div:last-child dd {
+  font-size: 19px;
+}
+.client-billing-form #billing-month-length {
+  margin-top: -6px;
+}
+.client-billing-form .primary-button {
+  justify-self: stretch;
+}
+#mobile-money-payment {
+  scroll-margin-top: 92px;
+}
+@media (max-width: 900px) {
+  .client-billing-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
