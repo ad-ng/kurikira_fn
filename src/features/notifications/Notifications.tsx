@@ -1,5 +1,5 @@
 import { Bell, Check, CircleAlert, Instagram, RefreshCw, UsersRound } from 'lucide-react';
-import { api, type NotificationPage, type WorkspaceNotification } from './api';
+import { notificationsApi, type NotificationPage, type WorkspaceNotification } from './notifications-api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useNotificationInbox(enabled: boolean) {
@@ -14,7 +14,7 @@ export function useNotificationInbox(enabled: boolean) {
     if (!enabled || loading.current) return;
     loading.current = true;
     const version = ++revision.current;
-    try { const value = await api.notifications(); if (mounted.current && revision.current === version) { setPage(current => current.notifications.length > 20 && value.notifications.some(row => current.notifications.some(existing => existing.id === row.id)) ? { ...value, notifications: [...value.notifications, ...current.notifications.filter(row => !value.notifications.some(fresh => fresh.id === row.id))], nextCursor: current.nextCursor } : value); setError(''); } }
+    try { const value = await notificationsApi.notifications(); if (mounted.current && revision.current === version) { setPage(current => current.notifications.length > 20 && value.notifications.some(row => current.notifications.some(existing => existing.id === row.id)) ? { ...value, notifications: [...value.notifications, ...current.notifications.filter(row => !value.notifications.some(fresh => fresh.id === row.id))], nextCursor: current.nextCursor } : value); setError(''); } }
     catch (cause) { if (mounted.current && revision.current === version) setError(cause instanceof Error ? cause.message : 'Could not load notifications.'); }
     finally { loading.current = false; }
   }, [enabled]);
@@ -29,7 +29,7 @@ export function useNotificationInbox(enabled: boolean) {
     if (loading.current || item.readAt) return;
     loading.current = true; revision.current++;
     try {
-      await api.readNotification(item.id);
+      await notificationsApi.readNotification(item.id);
       if (mounted.current) setPage(current => ({ ...current, unreadCount: Math.max(0, current.unreadCount - 1), notifications: current.notifications.map(row => row.id === item.id ? { ...row, readAt: new Date().toISOString() } : row) }));
     } catch (cause) { if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not mark notification as read.'); }
     finally { loading.current = false; }
@@ -37,14 +37,14 @@ export function useNotificationInbox(enabled: boolean) {
   async function readAll() {
     if (loading.current) return;
     loading.current = true; revision.current++; setBusy(true);
-    try { await api.readAllNotifications(page.fetchedAt); if (mounted.current) setPage(current => ({ ...current, unreadCount: 0, notifications: current.notifications.map(row => ({ ...row, readAt: row.readAt || new Date().toISOString() })) })); }
+    try { await notificationsApi.readAllNotifications(page.fetchedAt); if (mounted.current) setPage(current => ({ ...current, unreadCount: 0, notifications: current.notifications.map(row => ({ ...row, readAt: row.readAt || new Date().toISOString() })) })); }
     catch (cause) { if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not mark notifications as read.'); }
     finally { loading.current = false; if (mounted.current) setBusy(false); void refresh(); }
   }
   async function loadMore() {
     if (!page.nextCursor || loading.current) return;
     loading.current = true; revision.current++; setBusy(true);
-    try { const value = await api.notifications(page.nextCursor); if (mounted.current) setPage(current => ({ ...value, notifications: [...current.notifications, ...value.notifications.filter(row => !current.notifications.some(existing => existing.id === row.id))] })); }
+    try { const value = await notificationsApi.notifications(page.nextCursor); if (mounted.current) setPage(current => ({ ...value, notifications: [...current.notifications, ...value.notifications.filter(row => !current.notifications.some(existing => existing.id === row.id))] })); }
     catch (cause) { if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not load more notifications.'); }
     finally { loading.current = false; if (mounted.current) setBusy(false); }
   }

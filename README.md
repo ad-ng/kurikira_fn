@@ -4,6 +4,12 @@ React + TypeScript dashboard for the NGOGA Digitals Instagram comment-to-DM serv
 
 The public landing page is at `/` and the workspace is at `/app`. The privacy policy, terms, and data deletion instructions live in standalone HTML at `/privacy/`, `/terms/`, and `/data-deletion/`. Edit their source files under `public/`. The legal text is readable without JavaScript, a login, or backend access. The support form opens a prefilled email draft to `info@ngogadigitals.com` without submitting to a server.
 
+## Where to find code
+
+- `src/main.tsx` selects the public site or the signed-in workspace. `src/app/` handles workspace navigation, session state, and global styles.
+- `src/features/` groups screens and API calls by feature. Start in `billing/` for client and admin payments, `campaigns/` for campaign setup, `instagram/` for account and Reel access, or `auth/` for sign-in and account recovery. Activity, overview, analytics, leads, qualification, notifications, profile, and user administration each have their own folder.
+- `src/shared/http.ts` handles requests, session cookies, and concurrent read deduplication. `src/site/` contains the public landing page and its styles. `public/` contains assets and standalone legal pages.
+
 ## Local setup
 
 1. In the backend repository, configure PostgreSQL, run `npm run db:push`, and start the backend with `npm run dev`.

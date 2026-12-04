@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ExternalLink, Film, RefreshCw, Search, X } from 'lucide-react';
-import { api, type Reel } from './api';
+import { instagramApi, type Reel } from './instagram-api';
 
 type Props = {
   accountId: string;
@@ -60,7 +60,7 @@ export function ReelPicker({ accountId, value, onChange, label, id }: Props) {
     setLoading(true);
     setError('');
     try {
-      const page = await api.reelPage(accountId, options);
+      const page = await instagramApi.reelPage(accountId, options);
       if (generation.current !== request) return;
       setReels(page.items);
       setPaging(page);

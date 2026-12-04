@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, CircleAlert, ListOrdered, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { api, type QualificationFlow, type QualificationQuestion } from './api';
+import { qualificationApi, type QualificationFlow, type QualificationQuestion } from './qualification-api';
 
 export const questionText = (question: QualificationQuestion) => question.prompt + (question.type === 'CHOICE' ? '\n' + question.options.map((option, index) => `${index + 1}. ${option}`).join('\n') + '\nReply with a number or option.' : '');
 const propertyTemplate = (): QualificationFlow => ({ completionMessage: 'Thank you! Our team will review your preferences and contact you to arrange a visit.', questions: [
@@ -17,12 +17,12 @@ export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId:
   useEffect(() => {
     let cancelled = false; setEnabled(null); setError('');
     if (!value || !accountId) return;
-    api.messagingStatus(accountId).then((status) => { if (!cancelled) setEnabled(status.enabled); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not check Instagram messaging.'); });
+    qualificationApi.messagingStatus(accountId).then((status) => { if (!cancelled) setEnabled(status.enabled); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not check Instagram messaging.'); });
     return () => { cancelled = true; };
   }, [accountId, Boolean(value)]);
   async function enable() {
     setBusy(true); setError('');
-    try { const status = await api.enableMessaging(accountId); setEnabled(status.enabled); }
+    try { const status = await qualificationApi.enableMessaging(accountId); setEnabled(status.enabled); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not enable Instagram replies.'); }
     finally { setBusy(false); }
   }

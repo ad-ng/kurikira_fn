@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, BarChart3, CircleAlert, MessageCircle, MousePointerClick, RefreshCw, Send, UsersRound } from 'lucide-react';
-import { api, type AnalyticsReport, type Campaign } from './api';
+import { analyticsApi, type AnalyticsReport } from './analytics-api';
+import type { Campaign } from '../campaigns/campaigns-api';
 
 function ActivityChart({ timeline }: { timeline: AnalyticsReport['timeline'] }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -37,7 +38,7 @@ export function AnalyticsView({ campaigns, campaignId, refreshKey, onCampaignCha
   useEffect(() => {
     let cancelled = false;
     setLoading(true); setError(''); setReport(null);
-    api.analytics(days, campaignId).then((data) => { if (!cancelled) setReport(data); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Unable to load campaign analytics.'); }).finally(() => { if (!cancelled) setLoading(false); });
+    analyticsApi.analytics(days, campaignId).then((data) => { if (!cancelled) setReport(data); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Unable to load campaign analytics.'); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [days, campaignId, refreshKey, retry]);
   const summary = report?.summary;

@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDownRight, ArrowRight, CircleAlert, RefreshCw } from 'lucide-react';
+import { activityApi, type Comment } from '../features/activity/activity-api';
+import { ActivityView } from '../features/activity/ActivityView';
+import { AnalyticsView } from '../features/analytics/AnalyticsView';
+import { authApi, type User } from '../features/auth/auth-api';
+import { Login } from '../features/auth/Login';
+import { AdminBilling } from '../features/billing/AdminBilling';
+import { Billing, BillingBanner } from '../features/billing/Billing';
+import { billingApi, type BillingSummary } from '../features/billing/billing-api';
+import { campaignsApi, type Campaign } from '../features/campaigns/campaigns-api';
+import { CampaignsView } from '../features/campaigns/CampaignsView';
+import { instagramApi, type Account } from '../features/instagram/instagram-api';
+import { LeadManagement } from '../features/leads/LeadManagement';
+import { Notifications, useNotificationInbox } from '../features/notifications/Notifications';
+import '../features/notifications/notifications.css';
+import { overviewApi, type Overview } from '../features/overview/overview-api';
+import { OverviewView } from '../features/overview/OverviewView';
+import { Profile } from '../features/profile/Profile';
+import { UserManagement } from '../features/users/UserManagement';
+import { Brand } from '../shared/Brand';
+import { ApiError, invalidateWorkspaceReads } from '../shared/http';
+import { readWorkspaceRoute, workspaceUrl, type View, type WorkspaceRoute } from './workspace-route';
+import { MobileNavigation, Sidebar, Topbar } from './WorkspaceNavigation';
+
+export default function WorkspaceApp() {
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const inbox = useNotificationInbox(authenticated === true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  useEffect(() => { if (!authenticated) setMobileMenuOpen(false); }, [authenticated]);
+  const [connectionNotice, setConnectionNotice] = useState('');
+  const [route, setRoute] = useState<WorkspaceRoute>(readWorkspaceRoute);
+  const view = route.view;
+  const navigate = useCallback((next: WorkspaceRoute, replace = false) => {
+    const previous = readWorkspaceRoute();
+    if (next.view !== previous.view || next.campaignId !== previous.campaignId) window.scrollTo(0, 0);
+    window.history[replace ? 'replaceState' : 'pushState']({}, '', workspaceUrl(next));
+    setRoute(next);
+  }, []);
+  const setView = (next: View) => navigate({ view: next });
+  useEffect(() => {
+    const onPopState = () => setRoute(readWorkspaceRoute());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  const [usersRefreshKey, setUsersRefreshKey] = useState(0);
+  const [billing, setBilling] = useState<BillingSummary | null>(null);
+  useEffect(() => {
+    if (!authenticated || !user?.id) return;
+    let active = true;
+    const loadBilling = () => {
+      if (document.visibilityState !== 'visible') return;
+      void billingApi.summary().then(result => { if (active) setBilling(result); }).catch(() => {});
+    };
+    loadBilling();
+    const timer = setInterval(loadBilling, 30000);
+    document.addEventListener('visibilitychange', loadBilling);
+    return () => {
+      active = false; clearInterval(timer);
+      document.removeEventListener('visibilitychange', loadBilling);
+    };
+  }, [authenticated, user?.id, usersRefreshKey]);
+  const refreshSession = useCallback(async () => {
+    const session = await authApi.session();
+    setUser(session.user); setAuthenticated(session.authenticated);
+  }, []);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [needsAccountId, setNeedsAccountId] = useState(false);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const activeRefresh = useRef<Promise<void> | null>(null);
+  const sessionGeneration = useRef(0);
+  const refresh = useCallback((scope: 'all' | 'campaigns' | 'activity' | 'overview' = 'all') => {
+    if (activeRefresh.current) return activeRefresh.current;
+    const generation = sessionGeneration.current;
+    setLoading(true); setError('');
+    const current = async <T,>(read: Promise<T>, write: (value: T) => void) => {
+      const value = await read;
+      if (sessionGeneration.current === generation) write(value);
+    };
+    const task = Promise.all([
+      ...(scope === 'all' || scope === 'overview' ? [current(overviewApi.overview(), setOverview)] : []),
+      ...(scope === 'all' || scope === 'campaigns' ? [
+        current(instagramApi.accounts(), setAccounts), current(campaignsApi.campaigns(), setCampaigns),
+        current(instagramApi.pendingInstagram(), ({ needsAccountId: pending }) => setNeedsAccountId(pending))
+      ] : []),
+      ...(scope === 'all' || scope === 'activity' || scope === 'overview' ? [current(activityApi.comments(), setComments)] : []),
+    ]).then(() => {}).catch(cause => {
+      if (sessionGeneration.current !== generation) return;
+      if (cause instanceof ApiError && cause.status === 401) { setAuthenticated(false); return; }
+      setError(cause instanceof Error ? cause.message : 'Unable to load workspace data.');
+    }).finally(() => {
+      if (activeRefresh.current === task) activeRefresh.current = null;
+      if (sessionGeneration.current === generation) setLoading(false);
+    });
+    activeRefresh.current = task;
+    return task;
+  }, []);
+
+  const refreshCampaigns = useCallback(async () => {
+    await activeRefresh.current;
+    await refresh('campaigns');
+  }, [refresh]);
+
+  useEffect(() => { authApi.session().then(({ authenticated: value, user: current }) => { setUser(current); setAuthenticated(value); }).catch(() => { setAuthenticated(false); setError('Backend unavailable. Check that the NestJS server is running.'); }); }, []);
+  useEffect(() => { const query = new URLSearchParams(window.location.search); const outcome = query.get('instagram'); if (outcome) { navigate({ view: 'campaigns' }, true); const detail = query.get('detail'); const reason = detail === 'missing_response' ? 'Meta returned without an authorization code or state.' : detail === 'state_mismatch' ? 'The Meta login state expired or did not match. Start the connection again.' : detail === 'token_exchange' ? 'Meta rejected the authorization code exchange.' : detail === 'account_discovery' ? 'Meta granted access, but did not return a discoverable Instagram professional account.' : detail === 'subscription' ? 'The account was granted, but Meta rejected the comment webhook subscription.' : 'Check the backend logs for the reason.'; setConnectionNotice(outcome === 'connected' ? 'Instagram connected. Choose a Reel to create your campaign.' : outcome === 'needs_account' ? 'Meta granted access. Enter your Instagram account ID below to finish connecting it.' : outcome === 'denied' ? 'Meta cancelled or denied the Instagram connection. Please check the Meta login permissions and try again.' : `Instagram connection failed: ${reason}`); } }, [navigate]);
+  useEffect(() => { if (authenticated) void refresh(); }, [authenticated, refresh]);
+  useEffect(() => {
+    if (!authenticated) return;
+    const updateVisibleView = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (view === 'campaigns' || view === 'overview' || view === 'activity') void refresh(view);
+      if (view === 'analytics' || view === 'leads') setUsersRefreshKey(key => key + 1);
+    };
+    const timer = setInterval(updateVisibleView, 30000);
+    return () => clearInterval(timer);
+  }, [authenticated, refresh, view]);
+
+  async function logout() { sessionGeneration.current++; activeRefresh.current = null; invalidateWorkspaceReads(); try { await authApi.logout(); } finally { setAuthenticated(false); setUser(null); setBilling(null); setOverview(null); setAccounts([]); setNeedsAccountId(false); setCampaigns([]); setComments([]); } }
+
+  if (authenticated === null) return <div className="loading-screen"><Brand /><RefreshCw className="spin" size={24} /></div>;
+  if (!authenticated) return <Login onLogin={() => { setError(''); void authApi.session().then(({ user: current }) => setUser(current)); setAuthenticated(true); }} />;
+
+  return <div className="app-shell"><Sidebar view={view} onView={setView} onLogout={() => void logout()} user={user} /><MobileNavigation open={mobileMenuOpen} onClose={closeMobileMenu} view={view} onView={setView} user={user} onLogout={() => void logout()} /><div className="main-shell"><Topbar menuOpen={mobileMenuOpen} onMenu={() => setMobileMenuOpen(true)} view={view} inbox={inbox} user={user} onNotifications={() => setView('notifications')} onProfile={() => setView('profile')} onRefresh={() => { if (view === 'notifications') { void inbox.refresh(); return; } if (['users', 'analytics', 'leads', 'billing', 'admin-billing'].includes(view)) setUsersRefreshKey((key) => key + 1); else void refresh(); }} refreshing={loading} /><main className="main-content">{view !== 'billing' && view !== 'admin-billing' && <BillingBanner data={billing} onOpen={() => setView('billing')} />}{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'billing' ? user && <Billing key={user.id} userId={user.id} refreshKey={usersRefreshKey} onUpdated={setBilling} />
+    : view === 'admin-billing' ? user?.role === 'ADMIN' ? <AdminBilling refreshKey={usersRefreshKey} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>
+    : view === 'profile' ? <Profile /> : view === 'notifications' ? <Notifications inbox={inbox} onProfile={() => setView('profile')} onOpen={(href) => { if (!href.startsWith('/app?')) return; const target = new URL(href, window.location.origin); const nextView = target.searchParams.get('view'); if (!['overview', 'campaigns', 'activity', 'analytics', 'leads', 'profile', 'billing'].includes(nextView || '')) return; navigate({ view: nextView as View, leadId: target.searchParams.get('lead') || undefined, campaignId: target.searchParams.get('campaign') || undefined }); }} /> : view === 'analytics' ? <AnalyticsView campaigns={campaigns} campaignId={route.campaignId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'analytics', campaignId: id || undefined })} onOpenCampaign={(id) => navigate({ view: 'campaigns', campaignId: id })} onLeads={(id) => navigate({ view: 'leads', campaignId: id })} /> : view === 'leads' ? <LeadManagement campaigns={campaigns} campaignId={route.campaignId} leadId={route.leadId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'leads', campaignId: id || undefined })} onOpen={(id) => navigate({ view: 'leads', campaignId: route.campaignId, leadId: id })} onClose={() => navigate({ view: 'leads', campaignId: route.campaignId })} /> : view === 'users' ? user?.role === 'ADMIN' ? <UserManagement currentUser={user} onSessionChanged={refreshSession} refreshKey={usersRefreshKey} /> : <div className="panel empty-state"><strong>Administrator access required</strong><p>User management is available to administrators.</p><button className="subtle-button" onClick={() => setView('overview')}>Back to overview <ArrowRight size={16} /></button></div> : !overview ? <div className="content-loading"><RefreshCw className="spin" size={26} /><span>Loading your workspace...</span></div> : view === 'overview' ? <OverviewView overview={overview} campaigns={campaigns} comments={comments} onView={setView} /> : view === 'campaigns' ? <CampaignsView campaigns={campaigns} accounts={accounts} needsAccountId={needsAccountId} onSaved={refreshCampaigns} billingRestricted={Boolean(billing?.subscription.suspended || (billing?.enforcementEnabled && !billing.subscription.allowed))} route={route} onNavigate={navigate} /> : <ActivityView comments={comments} />}</main><footer className="main-footer"><span>{user?.email || 'kurikira'} · NGOGA Digitals</span><span>Made to turn interest into conversation <ArrowDownRight size={14} /></span></footer></div></div>;
+}

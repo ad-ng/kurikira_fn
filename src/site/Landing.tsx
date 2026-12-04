@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, MessageCircle } from 'lucide-react';
-import { billingApi } from './billing-api';
+import { billingApi } from '../features/billing/billing-api';
 
 const CONTACT_EMAIL = 'info@ngogadigitals.com';
 const COMPANY_URL = 'https://www.ngogadigitals.com/';

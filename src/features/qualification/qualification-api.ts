@@ -1,0 +1,52 @@
+import { request } from "../../shared/http";
+import type { CommentStatus } from "../activity/activity-api";
+
+export type QualificationQuestion = {
+  id: string;
+  label: string;
+  prompt: string;
+  type: "TEXT" | "NUMBER" | "CHOICE";
+  options: string[];
+};
+
+export type QualificationFlow = {
+  questions: QualificationQuestion[];
+  completionMessage: string;
+};
+
+export type QualificationSession = {
+  id: string;
+  campaignKeyword: string;
+  state: "WAITING" | "COMPLETED" | "STOPPED" | "NEEDS_REVIEW";
+  initialAccepted: boolean;
+  awaitingReply: boolean;
+  questions: QualificationQuestion[];
+  answers: {
+    questionId: string;
+    label: string;
+    question: string;
+    answer: string;
+    answeredAt: string;
+  }[];
+  nextQuestion: number;
+  updatedAt: string;
+  createdAt: string;
+  replies: { status: CommentStatus; errorCode: string | null }[];
+};
+
+export const qualificationApi = {
+  messagingStatus: (accountId: string) =>
+    request<{ enabled: boolean; lastReplyAt: string | null }>(
+      `/api/accounts/${encodeURIComponent(accountId)}/messaging`,
+    ),
+  enableMessaging: (accountId: string) =>
+    request<{ enabled: boolean; lastReplyAt: string | null }>(
+      `/api/accounts/${encodeURIComponent(accountId)}/messaging`,
+      { method: "POST" },
+    ),
+  stopQualification: (leadId: string) =>
+    request<{ stopped: boolean }>(
+      `/api/leads/${encodeURIComponent(leadId)}/qualification/stop`,
+      { method: "POST" },
+    ),
+};

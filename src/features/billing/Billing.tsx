@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarDays, CreditCard, Smartphone } from 'lucide-react';
-import { ApiError } from './api';
+import { ApiError } from '../../shared/http';
 import { billingApi, type AccessStatus, type BillingSummary, type CheckoutQuote, type Dashboard, type Environment, type Payment, type PaymentStatus, type Provider } from './billing-api';
 import './billing.css';
 

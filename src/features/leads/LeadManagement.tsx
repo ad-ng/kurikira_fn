@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, MessageCircle, RefreshCw, Save, Search, UserRound, X } from 'lucide-react';
-import { QualificationResults } from './QualificationResults';
-import { api, type Campaign, type Lead, type LeadDetail, type LeadPage, type LeadStage } from './api';
+import { QualificationResults } from '../qualification/QualificationResults';
+import { leadsApi, type Lead, type LeadDetail, type LeadPage, type LeadStage } from './leads-api';
+import type { Campaign } from '../campaigns/campaigns-api';
 
 const stageLabels: Record<LeadStage, string> = { NEW: 'New', CONTACTED: 'Contacted', CUSTOMER: 'Customer', LOST: 'Lost' };
 const date = (value: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Kigali', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value));
@@ -44,7 +45,7 @@ function LeadEditor({ id, onClose, onSaved }: { id: string; onClose: () => void;
   }, []);
   useEffect(() => {
     let cancelled = false; setError('');
-    api.lead(id).then((item) => { if (!cancelled) { applyLatest(item); } }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load lead.'); });
+    leadsApi.lead(id).then((item) => { if (!cancelled) { applyLatest(item); } }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load lead.'); });
     return () => { cancelled = true; };
   }, [id, retry, applyLatest]);
   const questionnaireActive = Boolean(lead?.qualificationSessions?.some((session) => session.state === 'WAITING'));
@@ -54,7 +55,7 @@ function LeadEditor({ id, onClose, onSaved }: { id: string; onClose: () => void;
     const timer = setInterval(() => {
       if (refreshing || locked.current || document.visibilityState !== 'visible') return;
       refreshing = true;
-      api.lead(id).then((item) => { if (!cancelled) applyLatest(item, true); }).catch(() => {}).finally(() => { refreshing = false; });
+      leadsApi.lead(id).then((item) => { if (!cancelled) applyLatest(item, true); }).catch(() => {}).finally(() => { refreshing = false; });
     }, 5000);
     return () => { cancelled = true; clearInterval(timer); };
   }, [id, questionnaireActive, applyLatest]);
@@ -64,7 +65,7 @@ function LeadEditor({ id, onClose, onSaved }: { id: string; onClose: () => void;
     if (!draft || locked.current) return;
     locked.current = true; setSaving(true); setError(''); setNotice('');
     try {
-      const updated = await api.updateLead(id, { ...draft, name: draft.name.trim() || null, email: draft.email.trim() || null, phone: draft.phone.trim() || null });
+      const updated = await leadsApi.updateLead(id, { ...draft, name: draft.name.trim() || null, email: draft.email.trim() || null, phone: draft.phone.trim() || null });
       applyLatest(updated); setNotice('Lead updated.'); onSaved();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save lead.'); }
     finally { locked.current = false; setSaving(false); }
@@ -75,7 +76,7 @@ function LeadEditor({ id, onClose, onSaved }: { id: string; onClose: () => void;
     {!lead && !error && <div className="users-loading"><RefreshCw size={20} className="spin" />Loading lead…</div>}
     {lead && draft && <><div className="lead-identity"><span>{lead.username ? `@${lead.username}` : `Instagram ID ${lead.authorId}`}</span><span>Account: {lead.account.username ? `@${lead.account.username}` : lead.account.id}</span><span>First campaign: {lead.firstCampaignKeyword || 'Unavailable'} · {lead._count.comments} matching comments</span></div>
       <form onSubmit={save}><fieldset disabled={saving} className="lead-fields"><div className="form-grid"><div className="field"><label htmlFor="lead-name">Contact name</label><input id="lead-name" maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Add a name" /></div><div className="field"><label htmlFor="lead-stage">Stage</label><select id="lead-stage" value={draft.stage} onChange={(event) => setDraft({ ...draft, stage: event.target.value as LeadStage })}>{Object.entries(stageLabels).map(([stage, label]) => <option value={stage} key={stage}>{label}</option>)}</select></div><div className="field"><label htmlFor="lead-email">Email address</label><input id="lead-email" type="email" maxLength={254} value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="Optional" /></div><div className="field"><label htmlFor="lead-phone">Phone number</label><input id="lead-phone" type="tel" maxLength={40} value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} placeholder="Optional" /></div><div className="field full"><label htmlFor="lead-notes">Notes</label><textarea id="lead-notes" rows={4} maxLength={5000} value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} placeholder="What are they interested in? What should happen next?" /><small>Only users in your workspace can access these notes.</small></div></div></fieldset>{notice && <div className="form-success" role="status"><CircleCheck size={16} />{notice}</div>}<div className="form-actions"><span>{dirty ? 'Unsaved changes' : 'All changes saved'}</span><button type="submit" className="primary-button" disabled={!dirty || saving}>{saving ? <RefreshCw size={16} className="spin" /> : <Save size={16} />}Save lead</button></div></form>
-      <QualificationResults sessions={lead.qualificationSessions || []} leadId={id} onStopped={async () => { applyLatest(await api.lead(id), true); onSaved(); }} /><section className="lead-history"><p className="section-kicker">RECENT MATCHING COMMENTS</p><h3>Where the conversation started</h3>{lead.comments.map((comment) => <div key={comment.id} className="lead-history-item"><div><span className="campaign-chip">{comment.campaignKeyword || 'Campaign unavailable'}</span><small>{date(comment.createdAt)}</small></div><p>{comment.text}</p><span>{comment.status === 'ACCEPTED' ? 'DM accepted by Meta' : `DM: ${comment.status.toLowerCase()}`}{comment.publicReplyStatus ? ` · Public reply: ${comment.publicReplyStatus.toLowerCase()}` : ''}</span></div>)}{!lead.comments.length && <p className="growth-note">No comment history is available.</p>}<p className="growth-note">Email, phone number, and customer stage are entered by your team; they are not supplied or verified by Instagram.</p></section>
+      <QualificationResults sessions={lead.qualificationSessions || []} leadId={id} onStopped={async () => { applyLatest(await leadsApi.lead(id), true); onSaved(); }} /><section className="lead-history"><p className="section-kicker">RECENT MATCHING COMMENTS</p><h3>Where the conversation started</h3>{lead.comments.map((comment) => <div key={comment.id} className="lead-history-item"><div><span className="campaign-chip">{comment.campaignKeyword || 'Campaign unavailable'}</span><small>{date(comment.createdAt)}</small></div><p>{comment.text}</p><span>{comment.status === 'ACCEPTED' ? 'DM accepted by Meta' : `DM: ${comment.status.toLowerCase()}`}{comment.publicReplyStatus ? ` · Public reply: ${comment.publicReplyStatus.toLowerCase()}` : ''}</span></div>)}{!lead.comments.length && <p className="growth-note">No comment history is available.</p>}<p className="growth-note">Email, phone number, and customer stage are entered by your team; they are not supplied or verified by Instagram.</p></section>
     </>}
   </div></dialog>;
 }
@@ -91,7 +92,7 @@ export function LeadManagement({ campaigns, campaignId, leadId, refreshKey, onCa
   useEffect(() => { setPage(1); }, [campaignId]);
   useEffect(() => {
     let cancelled = false; setLoading(true); setError('');
-    const timer = setTimeout(() => { api.leads(search, stage, page, campaignId).then((data) => { if (!cancelled) setResult(data); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load leads.'); }).finally(() => { if (!cancelled) setLoading(false); }); }, 250);
+    const timer = setTimeout(() => { leadsApi.leads(search, stage, page, campaignId).then((data) => { if (!cancelled) setResult(data); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load leads.'); }).finally(() => { if (!cancelled) setLoading(false); }); }, 250);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [search, stage, page, campaignId, refreshKey, reload]);
   const allCount = Object.values(result?.stages || {}).reduce((sum, count) => sum + count, 0);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CircleAlert, ListOrdered, RefreshCw } from 'lucide-react';
-import { api, type QualificationSession } from './api';
+import { qualificationApi, type QualificationSession } from './qualification-api';
 
 export function QualificationResults({ sessions, leadId, onStopped }: { sessions: QualificationSession[]; leadId: string; onStopped: () => Promise<void> }) {
   const [confirm, setConfirm] = useState(false);
@@ -8,7 +8,7 @@ export function QualificationResults({ sessions, leadId, onStopped }: { sessions
   const [error, setError] = useState('');
   async function stop() {
     setBusy(true); setError('');
-    try { await api.stopQualification(leadId); await onStopped(); setConfirm(false); }
+    try { await qualificationApi.stopQualification(leadId); await onStopped(); setConfirm(false); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not stop the questionnaire.'); }
     finally { setBusy(false); }
   }

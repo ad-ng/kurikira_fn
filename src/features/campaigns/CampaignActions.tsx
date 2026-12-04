@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pause, Play, RefreshCw, Trash2, X } from 'lucide-react';
-import { api, type Campaign } from './api';
+import { campaignsApi, type Campaign } from './campaigns-api';
 
 type Action = 'pause' | 'delete';
 type Props = {
@@ -57,10 +57,10 @@ export function CampaignActions({ campaign, disabled = false, resumeRestricted =
     locked.current = true;
     setBusy(true); setError(''); onNotice('');
     try {
-      if (next === 'delete') await api.deleteCampaign(campaign.id);
+      if (next === 'delete') await campaignsApi.deleteCampaign(campaign.id);
       else {
         const active = next === 'resume';
-        await api.updateCampaign(campaign.id, { active });
+        await campaignsApi.updateCampaign(campaign.id, { active });
         onStatusChanged?.(active);
       }
       // Close only after the mutation succeeds; failures stay in the dialog for retry.

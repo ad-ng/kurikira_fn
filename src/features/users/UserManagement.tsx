@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Eye, EyeOff, Plus, RefreshCw, Search, ShieldCheck, UserRound, X } from 'lucide-react';
-import { api, ApiError, type ManagedUser, type User, type UserInput, type UserPage, type UserRole } from './api';
+import { usersApi, type ManagedUser, type UserInput, type UserPage } from './users-api';
+import type { User, UserRole } from '../auth/auth-api';
+import { ApiError } from '../../shared/http';
 
 function UserEditor({ target, currentUser, onClose, onSaved }: { target: ManagedUser | null; currentUser: User; onClose: () => void; onSaved: (message: string) => Promise<void> }) {
   const [email, setEmail] = useState(target?.email || '');
@@ -39,8 +41,8 @@ function UserEditor({ target, currentUser, onClose, onSaved }: { target: Managed
       if (target) {
         // Send only changed access fields, keeping unrelated sessions intact.
         const { role: _role, ...rest } = data;
-        await api.updateUser(target.id, { ...rest, ...(role !== target.role ? { role } : {}), ...(isActive !== target.isActive ? { isActive } : {}) });
-      } else await api.createUser(data);
+        await usersApi.updateUser(target.id, { ...rest, ...(role !== target.role ? { role } : {}), ...(isActive !== target.isActive ? { isActive } : {}) });
+      } else await usersApi.createUser(data);
       await onSaved(target ? 'User changes saved.' : 'User created. Share their sign-in details securely.');
       onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save user. Please try again.'); }
@@ -80,7 +82,7 @@ export function UserManagement({ currentUser, onSessionChanged, refreshKey }: { 
     let cancelled = false;
     setLoading(true); setError('');
     const timer = setTimeout(() => {
-      api.users(search, page).then((data) => { if (!cancelled) setResult(data); }).catch((cause) => {
+      usersApi.users(search, page).then((data) => { if (!cancelled) setResult(data); }).catch((cause) => {
         if (cancelled) return;
         setError(cause instanceof Error ? cause.message : 'Could not load users.');
         if (cause instanceof ApiError && [401, 403].includes(cause.status)) void onSessionChanged().catch(() => {});
