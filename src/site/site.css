@@ -31,6 +31,8 @@
   --inverse-muted: #a9aec1;
   --success: #1f6a47;
   --success-surface: #e2f1e8;
+  --danger: #a3241c;
+  --danger-surface: #fcebe9;
   color-scheme: light;
 }
 .dark .site, .site:where(.dark *) {
@@ -53,6 +55,8 @@
   --inverse-muted: #a3a9bd;
   --success: #7fd6a6;
   --success-surface: #17332a;
+  --danger: #ffa59c;
+  --danger-surface: #3a1b21;
   color-scheme: dark;
 }
 
@@ -77,6 +81,8 @@
   --color-inverse-muted: var(--inverse-muted);
   --color-success: var(--success);
   --color-success-surface: var(--success-surface);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
   --radius-card: 1.25rem;
 }
 

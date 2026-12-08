@@ -42,7 +42,6 @@ const steps = [
   },
 ];
 
-/** Dark band in both themes: the workflow is the page's visual anchor. */
 export function Workflow() {
   return (
     <Section id="how" labelledBy="how-title" className="bg-inverse text-inverse-fg">
