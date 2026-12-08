@@ -19,7 +19,7 @@ export function ReelDemo() {
   const [keyword, setKeyword] = useState<Keyword>('LINK');
   return (
     <Card role="figure" aria-label="Preview: a Reel comment triggers a private reply" className="grid overflow-hidden rounded-[2rem] md:grid-cols-2">
-      {/* Part 1 — the Reel and its comments */}
+      {/* Part 1: the Reel and its comments */}
       <div className="flex flex-col gap-5 p-5 sm:p-8">
         <div className="flex gap-4">
           <img src="/creator-reel.jpg" alt="" width={112} height={140} className="h-28 w-24 shrink-0 rounded-2xl object-cover sm:h-32 sm:w-28" />
@@ -45,7 +45,7 @@ export function ReelDemo() {
         </div>
       </div>
 
-      {/* Part 2 — the triggered private reply */}
+      {/* Part 2: the triggered private reply */}
       <div className="flex flex-col gap-5 bg-inverse p-5 text-inverse-fg sm:p-8 md:border-l md:border-inverse-border">
         <div role="group" aria-label="Choose a keyword">
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-inverse-muted">Try a keyword</p>

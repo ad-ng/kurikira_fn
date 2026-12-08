@@ -1,72 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Eye, EyeOff, Plus, RefreshCw, Search, ShieldCheck, UserRound, X } from 'lucide-react';
-import { usersApi, type ManagedUser, type UserInput, type UserPage } from './users-api';
-import type { User, UserRole } from '../auth/auth-api';
+import { useEffect, useState } from 'react';
+import { CircleAlert, CircleCheck, Plus, RefreshCw, Search, ShieldCheck, UserRound } from 'lucide-react';
+import { usersApi, type ManagedUser, type UserPage } from './users-api';
+import type { User } from '../auth/auth-api';
 import { ApiError } from '../../shared/http';
-
-function UserEditor({ target, currentUser, onClose, onSaved }: { target: ManagedUser | null; currentUser: User; onClose: () => void; onSaved: (message: string) => Promise<void> }) {
-  const [email, setEmail] = useState(target?.email || '');
-  const [clientName, setClientName] = useState(target?.client.name || '');
-  const [role, setRole] = useState<UserRole>(target?.role || 'CLIENT');
-  const [isActive, setIsActive] = useState(target?.isActive ?? true);
-  const [password, setPassword] = useState('');
-  const [visible, setVisible] = useState(false);
-  const [review, setReview] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const lock = useRef(false);
-  const self = target?.id === currentUser.id;
-  const securityChange = target ? role !== target.role || isActive !== target.isActive || Boolean(password) : role === 'ADMIN';
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    dialog?.showModal(); document.body.style.overflow = 'hidden';
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape' && lock.current) { event.preventDefault(); event.stopPropagation(); } };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => { dialog?.close(); document.body.style.overflow = overflow; document.removeEventListener('keydown', onKeyDown, true); if (previous?.isConnected) previous.focus(); };
-  }, []);
-  useEffect(() => { if (review) cancelRef.current?.focus(); }, [review]);
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (lock.current) return;
-    if (securityChange && !review) { setReview(true); return; }
-    lock.current = true; setBusy(true); setError('');
-    const data: UserInput = { email: email.trim(), clientName: clientName.trim(), role, ...(password ? { password } : {}) };
-    try {
-      if (target) {
-        // Send only changed access fields, keeping unrelated sessions intact.
-        const { role: _role, ...rest } = data;
-        await usersApi.updateUser(target.id, { ...rest, ...(role !== target.role ? { role } : {}), ...(isActive !== target.isActive ? { isActive } : {}) });
-      } else await usersApi.createUser(data);
-      await onSaved(target ? 'User changes saved.' : 'User created. Share their sign-in details securely.');
-      onClose();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save user. Please try again.'); }
-    finally { lock.current = false; setBusy(false); }
-  }
-
-  return <dialog ref={dialogRef} className="users-dialog" aria-labelledby="user-editor-title" aria-describedby="user-editor-description" onCancel={(event) => { event.preventDefault(); if (!lock.current) onClose(); }} onClick={(event) => { if (event.target === event.currentTarget && !lock.current) onClose(); }}>
-    <form className="users-editor" onSubmit={save}>
-      <button className="campaign-confirm-close" type="button" aria-label="Close user editor" disabled={busy} onClick={onClose}><X size={19} /></button>
-      <div className="users-editor-icon"><UserRound size={24} /></div><p className="section-kicker">ADMINISTRATION</p>
-      <h2 id="user-editor-title">{review ? 'Confirm access changes' : target ? 'Edit user' : 'Add a new user'}</h2>
-      <p id="user-editor-description">{review ? 'Review these changes before updating account access.' : 'Set up their workspace and choose what they can access.'}</p>
-      {review ? <div className="user-access-review"><strong>{email}</strong><dl><div><dt>Role</dt><dd>{role === 'ADMIN' ? 'Administrator' : 'Client'}</dd></div><div><dt>Access</dt><dd>{isActive ? 'Active' : 'Suspended'}</dd></div>{password && target && <div><dt>Password</dt><dd>Will be reset</dd></div>}</dl><p>{role === 'ADMIN' ? 'Administrators can manage every user, including roles and account access.' : 'Clients can manage campaigns in their own workspace.'}</p>{target && <p>Changing a role, password, or access status signs this user out. Suspension blocks sign-in; existing campaigns keep running.</p>}</div> : <div className="form-grid">
-        <div className="field full"><label htmlFor="managed-email">Email address</label><input id="managed-email" type="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" /></div>
-        <div className="field full"><label htmlFor="managed-client">Client / workspace name</label><input id="managed-client" required maxLength={120} value={clientName} onChange={(event) => setClientName(event.target.value)} /></div>
-        <div className="field"><label htmlFor="managed-role">Role</label><select id="managed-role" value={role} disabled={self} onChange={(event) => setRole(event.target.value as UserRole)}><option value="CLIENT">Client</option><option value="ADMIN">Administrator</option></select><small>{self ? 'Your administrator access is protected.' : role === 'ADMIN' ? 'Can manage all users and access.' : 'Can manage their own workspace.'}</small></div>
-        {target && <div className="field"><label htmlFor="managed-access">Account access</label><select id="managed-access" value={isActive ? 'active' : 'suspended'} disabled={self} onChange={(event) => setIsActive(event.target.value === 'active')}><option value="active">Active</option><option value="suspended">Suspended</option></select><small>{self ? 'You cannot suspend your own account.' : 'Suspending ends active sign-in sessions.'}</small></div>}
-        {!self && <div className="field full"><label htmlFor="managed-password">{target ? 'New password (optional)' : 'Initial password'}</label><div className="password-wrap"><input id="managed-password" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={12} maxLength={1024} required={!target} value={password} onChange={(event) => setPassword(event.target.value)} /><button type="button" className="password-toggle" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div><small>{target ? 'Leave blank to keep the current password.' : 'Use at least 12 characters. No email is sent automatically.'}</small></div>}
-      </div>}
-      {error && <div className="form-error" role="alert"><CircleAlert size={16} />{error}</div>}
-      <div className="users-editor-footer"><button ref={cancelRef} className="campaign-status-button" type="button" disabled={busy} onClick={() => review ? setReview(false) : onClose()}>{review ? 'Back to edit' : 'Cancel'}</button><button className="primary-button" type="submit" disabled={busy}>{busy ? <RefreshCw size={16} className="spin" /> : review ? <ShieldCheck size={16} /> : <Plus size={16} />}{busy ? 'Saving…' : review ? 'Confirm changes' : target ? 'Save changes' : 'Create user'}</button></div>
-    </form>
-  </dialog>;
-}
+import { UserDialog } from './UserDialog';
+import { Pagination } from '../../components/ui/pagination';
 
 export function UserManagement({ currentUser, onSessionChanged, refreshKey }: { currentUser: User; onSessionChanged: () => Promise<void>; refreshKey: number }) {
   const [result, setResult] = useState<UserPage | null>(null);
@@ -92,7 +30,6 @@ export function UserManagement({ currentUser, onSessionChanged, refreshKey }: { 
   }, [search, page, reload, refreshKey, onSessionChanged]);
 
   async function saved(message: string) {
-    // A successful mutation stays successful even if a subsequent session refresh fails.
     setNotice(message); setReload((key) => key + 1);
     try { await onSessionChanged(); } catch { /* The next workspace refresh will retry. */ }
   }
@@ -109,8 +46,8 @@ export function UserManagement({ currentUser, onSessionChanged, refreshKey }: { 
         <div className="managed-user-access"><span className={`user-role-badge ${user.role === 'ADMIN' ? 'admin' : ''}`}>{user.role === 'ADMIN' ? <ShieldCheck size={13} /> : <UserRound size={13} />}{user.role === 'ADMIN' ? 'Admin' : 'Client'}</span><span className={`user-access-status ${user.isActive ? '' : 'suspended'}`}><span />{user.isActive ? 'Active' : 'Suspended'}</span></div>
         <button className="campaign-status-button user-edit-button" aria-label={`Edit user ${user.email}`} onClick={() => { setNotice(''); setEditor({ user }); }}>Edit</button>
       </li>)}</ul></> : !error && <div className="empty-state"><strong>{search ? 'No matching users' : 'No users yet'}</strong><p>{search ? 'Try another email address or client name.' : 'Add a user to create their client workspace.'}</p></div>}
-      {result && <div className="users-pagination"><span>Page {page} of {Math.max(1, Math.ceil(result.total / result.pageSize))}</span><div><button className="campaign-status-button" disabled={page <= 1 || loading} aria-label="Previous user page" onClick={() => setPage((value) => value - 1)}><ChevronLeft size={16} />Previous</button><button className="campaign-status-button" disabled={page * result.pageSize >= result.total || loading} aria-label="Next user page" onClick={() => setPage((value) => value + 1)}>Next<ChevronRight size={16} /></button></div></div>}
+      {result && <Pagination page={page} pageCount={Math.max(1, Math.ceil(result.total / result.pageSize))} total={result.total} pageSize={result.pageSize} noun="users" onPage={setPage} />}
     </section>
-    {editor && <UserEditor target={editor.user} currentUser={currentUser} onClose={() => setEditor(null)} onSaved={saved} />}
+    {editor && <UserDialog target={editor.user} currentUser={currentUser} onClose={() => setEditor(null)} onSaved={saved} />}
   </>;
 }

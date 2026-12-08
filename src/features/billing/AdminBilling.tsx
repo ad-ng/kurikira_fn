@@ -57,10 +57,10 @@ function Workspaces({ refreshKey, onOpen }: { refreshKey: number; onOpen: (id: s
       <div className="billing-table"><table><thead><tr><th>Workspace</th><th>Customer</th><th>Registered</th><th>Plan</th><th>Access</th>
         <th>Trial ends</th><th>Paid access ends</th><th>Complimentary access</th><th>Latest verified payment</th><th>Payments</th><th>Administrative status</th></tr></thead>
         <tbody>{data.rows.map(row => <tr key={row.id}>
-          <td><button className="subtle-button" onClick={() => onOpen(row.id)}>{row.name}</button></td><td>{row.customer?.email || '—'}</td>
+          <td><button className="subtle-button" onClick={() => onOpen(row.id)}>{row.name}</button></td><td>{row.customer?.email || 'None'}</td>
           <td>{dateTime(row.customer?.createdAt ?? row.createdAt)}</td><td>{row.subscription.paid?.payment?.planName ?? row.subscription.scheduled?.payment?.planName ?? 'Kurikira'}</td>
           <td>{accessLabels[row.subscription.status]}</td><td>{dateTime(row.subscription.trial?.endsAt)}</td><td>{dateTime(row.subscription.paidEndsAt)}</td>
-          <td>{row.subscription.manual ? row.subscription.manual.endsAt ? dateTime(row.subscription.manual.endsAt) : 'Indefinite' : '—'}</td>
+          <td>{row.subscription.manual ? row.subscription.manual.endsAt ? dateTime(row.subscription.manual.endsAt) : 'Indefinite' : 'None'}</td>
           <td>{dateTime(row.latestPayment?.verifiedAt)}</td><td>{row.totalPayments}</td><td>{row.subscription.suspended ? 'Suspended' : 'Clear'}</td>
         </tr>)}</tbody></table></div>
       {data.rows.length === 0 && <p>No matching workspaces.</p>}
@@ -236,8 +236,8 @@ function PaymentRecord({ id, refreshKey, onBack }: { id: string; refreshKey: num
       <dt>Amount and term</dt><dd>{money(data.amount, data.currency)} · {data.durationDays} days</dd>
       <dt>Provider</dt><dd>{data.provider} · {data.environment}</dd>
       <dt>Created</dt><dd>{dateTime(data.createdAt)}</dd><dt>Verified</dt><dd>{dateTime(data.verifiedAt)}</dd>
-      <dt>Provider or reconciliation code</dt><dd>{data.failureCode ?? '—'}</dd>
-      <dt>Paid period</dt><dd>{data.period ? `${dateTime(data.period.startsAt)} to ${dateTime(data.period.endsAt)}` : '—'}</dd>
+      <dt>Provider or reconciliation code</dt><dd>{data.failureCode ?? 'None'}</dd>
+      <dt>Paid period</dt><dd>{data.period ? `${dateTime(data.period.startsAt)} to ${dateTime(data.period.endsAt)}` : 'None'}</dd>
       <dt>Next automatic check</dt><dd>{dateTime(data.nextCheckAt)} · {data.checkAttempts} automatic checks</dd>
     </dl>
     {unresolved(data) && <button className="primary-button" type="button" disabled={busy} onClick={() => void reconcile()}>{busy ? 'Verifying…' : 'Verify with PawaPay'}</button>}

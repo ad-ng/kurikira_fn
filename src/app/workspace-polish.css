@@ -1,0 +1,109 @@
+.ws select,
+.field select,
+.billing-form select,
+.billing-filters select,
+.growth-filters select {
+  height: 50px;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.ws .field input:not([type='checkbox']):not([type='radio']),
+.billing-form input:not([type='checkbox']),
+.billing-filters input {
+  height: 50px;
+  padding-left: 16px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+
+.ws .field textarea {
+  padding: 14px 16px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+
+/* ── Glassmorphic modals: translucent solid fill + blur + hairline border ── */
+.reel-dialog-backdrop {
+  background: rgb(15 20 36 / .38);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+
+.campaign-confirm-dialog::backdrop,
+.users-dialog::backdrop,
+.mobile-navigation::backdrop,
+.lead-dialog::backdrop {
+  background: rgb(15 20 36 / .38);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+
+.reel-dialog,
+.campaign-confirm-dialog,
+.users-dialog,
+.lead-dialog {
+  background: color-mix(in srgb, var(--w-surface) 84%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.3);
+  backdrop-filter: blur(28px) saturate(1.3);
+  border: 1px solid color-mix(in srgb, var(--w-border) 75%, transparent);
+}
+
+/* ── Billing: two equal columns, cards stretch to the same height, no dead space ── */
+.billing-grid,
+.client-billing-grid {
+  align-items: stretch;
+}
+
+.client-billing-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.client-billing-grid>.client-billing-card {
+  margin-bottom: 0;
+  align-content: space-between;
+  height: 100%;
+}
+
+.client-billing-card .billing-features {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  padding: 18px;
+  border: 1px solid var(--w-border);
+  border-radius: 14px;
+  background: var(--w-soft);
+}
+
+.client-billing-card .billing-features li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.client-billing-card .billing-features li::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+@media (max-width: 900px) {
+  .client-billing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .client-billing-card .billing-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

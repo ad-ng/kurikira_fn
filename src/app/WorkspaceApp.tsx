@@ -21,14 +21,22 @@ import { Profile } from '../features/profile/Profile';
 import { UserManagement } from '../features/users/UserManagement';
 import { ApiError, invalidateWorkspaceReads } from '../shared/http';
 import { readWorkspaceRoute, workspaceUrl, type View, type WorkspaceRoute } from './workspace-route';
-import { MobileNavigation, Sidebar, Topbar } from './WorkspaceNavigation';
+import { SiteProviders } from '../components/theme/ThemeProvider';
+import { TooltipProvider } from '../components/ui/tooltip';
+import { AppSidebar, MobileSidebar, useSidebarCollapsed } from './shell/AppSidebar';
+import { AppTopbar } from './shell/AppTopbar';
+import { Breadcrumbs, type Crumb } from './shell/Breadcrumbs';
+import { CommandPalette, useCommandShortcut } from './shell/CommandPalette';
+import { VIEW_TITLES } from './shell/nav-config';
 
 export default function WorkspaceApp() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const inbox = useNotificationInbox(authenticated === true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  const [sidebarCollapsed, setSidebarCollapsed] = useSidebarCollapsed();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useCommandShortcut(useCallback(() => setPaletteOpen(open => !open), []));
   useEffect(() => { if (!authenticated) setMobileMenuOpen(false); }, [authenticated]);
   const [connectionNotice, setConnectionNotice] = useState('');
   const [route, setRoute] = useState<WorkspaceRoute>(readWorkspaceRoute);
@@ -127,7 +135,33 @@ export default function WorkspaceApp() {
   if (authenticated === null) return <AuthSplash />;
   if (!authenticated) return <Login onLogin={() => { setError(''); void authApi.session().then(({ user: current }) => setUser(current)); setAuthenticated(true); }} />;
 
-  return <div className="app-shell"><Sidebar view={view} onView={setView} onLogout={() => void logout()} user={user} /><MobileNavigation open={mobileMenuOpen} onClose={closeMobileMenu} view={view} onView={setView} user={user} onLogout={() => void logout()} /><div className="main-shell"><Topbar menuOpen={mobileMenuOpen} onMenu={() => setMobileMenuOpen(true)} view={view} inbox={inbox} user={user} onNotifications={() => setView('notifications')} onProfile={() => setView('profile')} onRefresh={() => { if (view === 'notifications') { void inbox.refresh(); return; } if (['users', 'analytics', 'leads', 'billing', 'admin-billing'].includes(view)) setUsersRefreshKey((key) => key + 1); else void refresh(); }} refreshing={loading} /><main className="main-content">{view !== 'billing' && view !== 'admin-billing' && <BillingBanner data={billing} onOpen={() => setView('billing')} />}{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'billing' ? user && <Billing key={user.id} userId={user.id} refreshKey={usersRefreshKey} onUpdated={setBilling} />
-    : view === 'admin-billing' ? user?.role === 'ADMIN' ? <AdminBilling refreshKey={usersRefreshKey} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>
-      : view === 'profile' ? <Profile /> : view === 'notifications' ? <Notifications inbox={inbox} onProfile={() => setView('profile')} onOpen={(href) => { if (!href.startsWith('/app?')) return; const target = new URL(href, window.location.origin); const nextView = target.searchParams.get('view'); if (!['overview', 'campaigns', 'activity', 'analytics', 'leads', 'profile', 'billing'].includes(nextView || '')) return; navigate({ view: nextView as View, leadId: target.searchParams.get('lead') || undefined, campaignId: target.searchParams.get('campaign') || undefined }); }} /> : view === 'analytics' ? <AnalyticsView campaigns={campaigns} campaignId={route.campaignId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'analytics', campaignId: id || undefined })} onOpenCampaign={(id) => navigate({ view: 'campaigns', campaignId: id })} onLeads={(id) => navigate({ view: 'leads', campaignId: id })} /> : view === 'leads' ? <LeadManagement campaigns={campaigns} campaignId={route.campaignId} leadId={route.leadId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'leads', campaignId: id || undefined })} onOpen={(id) => navigate({ view: 'leads', campaignId: route.campaignId, leadId: id })} onClose={() => navigate({ view: 'leads', campaignId: route.campaignId })} /> : view === 'users' ? user?.role === 'ADMIN' ? <UserManagement currentUser={user} onSessionChanged={refreshSession} refreshKey={usersRefreshKey} /> : <div className="panel empty-state"><strong>Administrator access required</strong><p>User management is available to administrators.</p><button className="subtle-button" onClick={() => setView('overview')}>Back to overview <ArrowRight size={16} /></button></div> : !overview ? <div className="content-loading"><RefreshCw className="spin" size={26} /><span>Loading your workspace...</span></div> : view === 'overview' ? <OverviewView overview={overview} campaigns={campaigns} comments={comments} onView={setView} /> : view === 'campaigns' ? <CampaignsView campaigns={campaigns} accounts={accounts} needsAccountId={needsAccountId} onSaved={refreshCampaigns} billingRestricted={Boolean(billing?.subscription.suspended || (billing?.enforcementEnabled && !billing.subscription.allowed))} route={route} onNavigate={navigate} /> : <ActivityView comments={comments} />}</main><footer className="main-footer"><span>{user?.email || 'kurikira'} · NGOGA Digitals</span><span>Made to turn interest into conversation <ArrowDownRight size={14} /></span></footer></div></div>;
+  const crumbs: Crumb[] = [{ label: 'Workspace', onSelect: () => setView('overview') }];
+  const campaignName = campaigns.find(item => item.id === route.campaignId)?.keyword;
+  if (view === 'overview') crumbs.push({ label: VIEW_TITLES.overview });
+  else {
+    const detail = view === 'campaigns' && route.creating ? 'New campaign' : campaignName && (view === 'campaigns' || view === 'analytics' || view === 'leads') ? campaignName : view === 'leads' && route.leadId ? 'Lead details' : '';
+    crumbs.push({ label: VIEW_TITLES[view], onSelect: detail ? () => setView(view) : undefined });
+    if (detail) crumbs.push({ label: detail });
+  }
+  const openNotification = (href: string) => {
+    if (!href.startsWith('/app?')) return;
+    const target = new URL(href, window.location.origin);
+    const nextView = target.searchParams.get('view');
+    if (!['overview', 'campaigns', 'activity', 'analytics', 'leads', 'profile', 'billing'].includes(nextView || '')) return;
+    navigate({ view: nextView as View, leadId: target.searchParams.get('lead') || undefined, campaignId: target.searchParams.get('campaign') || undefined });
+  };
+  const refreshCurrent = () => {
+    if (view === 'notifications') { void inbox.refresh(); return; }
+    if (['users', 'analytics', 'leads', 'billing', 'admin-billing'].includes(view)) setUsersRefreshKey(key => key + 1); else void refresh();
+  };
+
+  return <SiteProviders><TooltipProvider delayDuration={150}><div className="ws flex min-h-dvh bg-background text-foreground">
+    <AppSidebar view={view} user={user} collapsed={sidebarCollapsed} onView={setView} onLogout={() => void logout()} />
+    <MobileSidebar open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} view={view} user={user} onView={setView} onLogout={() => void logout()} />
+    <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} user={user} campaigns={campaigns} onView={setView} onNavigate={navigate} onLogout={() => void logout()} onToggleSidebar={() => setSidebarCollapsed(value => !value)} />
+    <div className="flex min-w-0 flex-1 flex-col">
+      <AppTopbar user={user} inbox={inbox} refreshing={loading} sidebarCollapsed={sidebarCollapsed} onMenu={() => setMobileMenuOpen(true)} onToggleSidebar={() => setSidebarCollapsed(value => !value)} onSearch={() => setPaletteOpen(true)} onRefresh={refreshCurrent} onView={setView} onOpenNotification={openNotification} onLogout={() => void logout()} />
+      <main className="main-content"><Breadcrumbs crumbs={crumbs} />{view !== 'billing' && view !== 'admin-billing' && <BillingBanner data={billing} onOpen={() => setView('billing')} />}{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'billing' ? user && <Billing key={user.id} userId={user.id} refreshKey={usersRefreshKey} onUpdated={setBilling} />
+        : view === 'admin-billing' ? user?.role === 'ADMIN' ? <AdminBilling refreshKey={usersRefreshKey} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>
+          : view === 'profile' ? <Profile /> : view === 'notifications' ? <Notifications inbox={inbox} onProfile={() => setView('profile')} onOpen={(href) => { if (!href.startsWith('/app?')) return; const target = new URL(href, window.location.origin); const nextView = target.searchParams.get('view'); if (!['overview', 'campaigns', 'activity', 'analytics', 'leads', 'profile', 'billing'].includes(nextView || '')) return; navigate({ view: nextView as View, leadId: target.searchParams.get('lead') || undefined, campaignId: target.searchParams.get('campaign') || undefined }); }} /> : view === 'analytics' ? <AnalyticsView campaigns={campaigns} campaignId={route.campaignId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'analytics', campaignId: id || undefined })} onOpenCampaign={(id) => navigate({ view: 'campaigns', campaignId: id })} onLeads={(id) => navigate({ view: 'leads', campaignId: id })} /> : view === 'leads' ? <LeadManagement campaigns={campaigns} campaignId={route.campaignId} leadId={route.leadId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'leads', campaignId: id || undefined })} onOpen={(id) => navigate({ view: 'leads', campaignId: route.campaignId, leadId: id })} onClose={() => navigate({ view: 'leads', campaignId: route.campaignId })} /> : view === 'users' ? user?.role === 'ADMIN' ? <UserManagement currentUser={user} onSessionChanged={refreshSession} refreshKey={usersRefreshKey} /> : <div className="panel empty-state"><strong>Administrator access required</strong><p>User management is available to administrators.</p><button className="subtle-button" onClick={() => setView('overview')}>Back to overview <ArrowRight size={16} /></button></div> : !overview ? <div className="content-loading"><RefreshCw className="spin" size={26} /><span>Loading your workspace...</span></div> : view === 'overview' ? <OverviewView overview={overview} campaigns={campaigns} comments={comments} onView={setView} /> : view === 'campaigns' ? <CampaignsView campaigns={campaigns} accounts={accounts} needsAccountId={needsAccountId} onSaved={refreshCampaigns} billingRestricted={Boolean(billing?.subscription.suspended || (billing?.enforcementEnabled && !billing.subscription.allowed))} route={route} onNavigate={navigate} /> : <ActivityView comments={comments} />}</main><footer className="flex justify-between gap-4 border-t border-border px-4 py-4 text-xs text-muted sm:px-6 lg:px-10"><span className="truncate">{user?.email || 'kurikira'} | NGOGA Digitals</span><span className="hidden items-center gap-1 sm:flex">Made to turn interest into conversation <ArrowDownRight size={14} /></span></footer></div></div></TooltipProvider></SiteProviders>;
 }

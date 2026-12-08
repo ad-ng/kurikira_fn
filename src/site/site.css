@@ -1,9 +1,3 @@
-/*
- * Public-site design system.
- * Tailwind is imported WITHOUT preflight so the workspace stylesheet is untouched;
- * a scoped reset for `.site` lives in the base layer below.
- * Every surface is a solid colour. No gradients anywhere.
- */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
@@ -11,7 +5,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ── Tokens ─────────────────────────────────────────────── */
-.site {
+.site, .ws {
   --background: #f7f4ef;
   --foreground: #141a2b;
   --surface: #ffffff;          /* elevation 1 */
@@ -33,9 +27,22 @@
   --success-surface: #e2f1e8;
   --danger: #a3241c;
   --danger-surface: #fcebe9;
+  --w-surface: var(--surface);
+  --w-soft: var(--background);
+  --w-raised: var(--surface-raised);
+  --w-border: var(--border);
+  --w-text: var(--foreground);
+  --w-muted: var(--muted-foreground);
+  --w-faint: #6b7083;
+  --w-tint-red: #fcebe9;   --w-ink-red: #a3241c;
+  --w-tint-coral: #fdeee8; --w-ink-coral: #a63d20;
+  --w-tint-amber: #fff3dc; --w-ink-amber: #865800;
+  --w-tint-green: #e2f1e8; --w-ink-green: #1f6a47;
+  --w-tint-blue: #e7effb;  --w-ink-blue: #1f4f99;
+  --w-tint-purple: #f0eafb; --w-ink-purple: #552a85;
   color-scheme: light;
 }
-.dark .site, .site:where(.dark *) {
+.dark .site, .site:where(.dark *), .dark .ws, .ws:where(.dark *) {
   --background: #0f1424;
   --foreground: #f3efe8;
   --surface: #171e33;
@@ -57,6 +64,13 @@
   --success-surface: #17332a;
   --danger: #ffa59c;
   --danger-surface: #3a1b21;
+  --w-faint: #8b91a6;
+  --w-tint-red: #3a1b21;   --w-ink-red: #ffa59c;
+  --w-tint-coral: #3a2420; --w-ink-coral: #f4a186;
+  --w-tint-amber: #382c18; --w-ink-amber: #f2c46d;
+  --w-tint-green: #17332a; --w-ink-green: #7fd6a6;
+  --w-tint-blue: #1b2a45;  --w-ink-blue: #9cc3ff;
+  --w-tint-purple: #2c2444; --w-ink-purple: #c9a8ff;
   color-scheme: dark;
 }
 
@@ -88,6 +102,17 @@
 
 /* ── Scoped reset (replaces Tailwind preflight) ─────────── */
 @layer base {
+  .ws, .ws *, .ws *::before, .ws *::after { box-sizing: border-box; }
+  .ws { font-family: 'DM Sans', var(--font-sans); }
+  .ws button, .ws input, .ws select, .ws textarea { font: inherit; color: inherit; }
+  .ws input, .ws select, .ws textarea { background-color: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+  .ws input[type='checkbox'], .ws input[type='radio'] { background: none; border-radius: 0; }
+  .ws button { background: none; border: 0; padding: 0; cursor: pointer; }
+  .ws a { color: inherit; }
+  .ws :where(ul, ol) { list-style: none; }
+  .ws :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  html:has(.ws) { background: #f7f4ef; }
+  html.dark:has(.ws) { background: #0f1424; }
   html:has(.site) { scroll-behavior: smooth; scroll-padding-top: 6.5rem; background: #f7f4ef; }
   html.dark:has(.site) { background: #0f1424; }
   body:has(.site) { background: transparent; margin: 0; }
@@ -119,3 +144,6 @@
 .site [data-state='open'] > .accordion-body, .site [role='region'][data-state='open'] { animation: accordion-down .22s ease-out }
 .site [role='region'][data-state='closed'] { animation: accordion-up .2s ease-out }
 @media (prefers-reduced-motion: reduce) { .site [role='region'] { animation: none !important } }
+
+@keyframes dialog-in { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: none } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98) } to { opacity: 1; transform: none } }

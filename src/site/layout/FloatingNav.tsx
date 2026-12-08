@@ -59,7 +59,7 @@ export function FloatingNav() {
                 <SheetPortal>
                   <SheetOverlay asChild forceMount>
                     <motion.div
-                      className="fixed inset-0 z-[60] bg-foreground/50"
+                      className="fixed inset-0 z-[60] bg-foreground/35 backdrop-blur-md"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}

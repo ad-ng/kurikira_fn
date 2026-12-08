@@ -31,7 +31,7 @@ export const SelectContent = React.forwardRef<
         position="popper"
         sideOffset={6}
         className={cn(
-          'z-[100] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border bg-surface p-1.5 text-foreground shadow-[0_12px_32px_rgb(0_0_0/0.18)]',
+          'z-[100] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-2xl border border-border bg-surface p-2 text-foreground shadow-[0_12px_32px_rgb(0_0_0/0.18)]',
           className,
         )}
         {...props}
@@ -50,7 +50,7 @@ export const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 text-[15px] outline-none data-[highlighted]:bg-raised data-[state=checked]:font-bold',
+      'relative flex min-h-12 cursor-pointer select-none items-center rounded-xl px-4 text-base outline-none data-[highlighted]:bg-raised data-[state=checked]:font-bold',
       className,
     )}
     {...props}

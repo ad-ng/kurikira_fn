@@ -1,14 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, BarChart3, CircleAlert, CircleCheck, Command, Instagram, Link2, MessageCircle, RefreshCw, Save, Settings2 } from 'lucide-react';
 import { workspaceUrl, type WorkspaceRoute } from '../../app/workspace-route';
 import { formatDate } from '../../shared/format-date';
 import { instagramApi, type Account } from '../instagram/instagram-api';
 import { ReelImage, ReelPicker } from '../instagram/ReelPicker';
-import type { QualificationFlow } from '../qualification/qualification-api';
 import { QuestionFlowBuilder, questionText } from '../qualification/QuestionFlowBuilder';
 import { campaignsApi, type Campaign } from './campaigns-api';
 import { CampaignActions } from './CampaignActions';
 import { PublicReplyField } from './PublicReplyField';
+import { NewCampaignDialog } from './NewCampaignDialog';
+import { Input } from '../../components/ui/input';
+import { Pagination } from '../../components/ui/pagination';
+import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
+import { usePaged } from '../../lib/use-paged';
 
 function CampaignEditor({ campaign, onSaved, onDeleted, billingRestricted }: { campaign: Campaign; onSaved: () => Promise<void>; onDeleted: () => void; billingRestricted: boolean; }) {
   const [draft, setDraft] = useState({ mediaId: campaign.mediaId, keyword: campaign.keyword, replyText: campaign.replyText, publicReplyText: campaign.publicReplyText || '', qualificationFlow: campaign.qualificationFlow || null, demoLink: campaign.demoLink, active: campaign.active });
@@ -24,26 +28,6 @@ function CampaignEditor({ campaign, onSaved, onDeleted, billingRestricted }: { c
     finally { setSaving(false); }
   }
   return <form className="campaign-form" onSubmit={save}><div className="form-intro"><div><p className="section-kicker">CAMPAIGN SETTINGS</p><h2>Make every reply count.</h2><p>Choose the Reel, the word to listen for, and the first message your audience receives.</p></div><CampaignActions resumeRestricted={billingRestricted} campaign={campaign} disabled={saving} onSaved={onSaved} onDeleted={onDeleted} onNotice={setNotice} onStatusChanged={(active) => setDraft((current) => ({ ...current, active }))} /></div><ReelPicker id="media-id" label="Instagram Reel" accountId={campaign.accountId} value={draft.mediaId} onChange={(mediaId) => setDraft((current) => ({ ...current, mediaId }))} /><div className="form-grid"><div className="field"><label htmlFor="keyword">Trigger keyword</label><div className="input-icon"><Command size={18} /><input id="keyword" value={draft.keyword} onChange={(event) => setDraft({ ...draft, keyword: event.target.value })} placeholder="CHATBOT" required /></div><small>Matched as a whole word, regardless of letter case.</small></div><div className="field full"><label htmlFor="reply-text">Private reply text</label><textarea id="reply-text" rows={4} value={draft.replyText} onChange={(event) => setDraft({ ...draft, replyText: event.target.value })} required /><small>{draft.qualificationFlow ? 'The first question is added to this message. An optional link is included in this opening reply.' : 'An optional link can be included in this opening reply.'}</small></div><div className="field full"><label htmlFor="demo-link">Link (optional)</label><div className="input-icon"><Link2 size={18} /><input id="demo-link" type="url" value={draft.demoLink} onChange={(event) => setDraft({ ...draft, demoLink: event.target.value })} placeholder="https://example.com/demo" /></div><small>Leave blank when your campaign does not need a link.</small></div></div><div className="preview-box"><div className="preview-label"><span>MESSAGE PREVIEW</span><MessageCircle size={17} /></div><div className="preview-bubble">{draft.replyText || 'Your reply text'}{draft.demoLink.trim() && <> <span>{draft.demoLink.trim()}</span></>}{draft.qualificationFlow?.questions[0] && '\n\n' + questionText(draft.qualificationFlow.questions[0])}</div><p>This is the private message sent after a matching comment.</p></div><QuestionFlowBuilder accountId={campaign.accountId} value={draft.qualificationFlow} onChange={(qualificationFlow) => setDraft((current) => ({ ...current, qualificationFlow }))} /><PublicReplyField value={draft.publicReplyText} onChange={(publicReplyText) => setDraft((current) => ({ ...current, publicReplyText }))} />{error && <div className="form-error"><CircleAlert size={16} />{error}</div>}{notice && <div className="form-success"><CircleCheck size={16} />{notice}</div>}<div className="form-actions"><span>{dirty ? 'Unsaved changes' : 'All changes saved'}</span><button className="primary-button" disabled={!dirty || saving} type="submit">{saving ? <RefreshCw size={17} className="spin" /> : <Save size={17} />} Save changes</button></div></form>;
-}
-
-function NewCampaign({ accounts, onSaved }: { accounts: Account[]; onSaved: (campaign: Campaign) => Promise<void> }) {
-  const [accountId, setAccountId] = useState(accounts[0]?.id || '');
-  const [mediaId, setMediaId] = useState('');
-  const [keyword, setKeyword] = useState('CHATBOT');
-  const [replyText, setReplyText] = useState('Thanks for commenting! See the demo:');
-  const [demoLink, setDemoLink] = useState('');
-  const [publicReplyText, setPublicReplyText] = useState('');
-  const [qualificationFlow, setQualificationFlow] = useState<QualificationFlow | null>(null);
-  const [active, setActive] = useState(true);
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-  async function save(event: FormEvent) {
-    event.preventDefault(); setSaving(true); setError('');
-    try { const campaign = await campaignsApi.createCampaign({ accountId, mediaId, keyword, replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink, active }); await onSaved(campaign); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create campaign'); }
-    finally { setSaving(false); }
-  }
-  return <form className="campaign-form" onSubmit={save}><p className="section-kicker">NEW CAMPAIGN</p><h2>Choose a Reel and message</h2><div className="form-grid"><div className="field"><label htmlFor="new-account">Instagram account</label><select id="new-account" value={accountId} onChange={(event) => { setAccountId(event.target.value); setMediaId(''); }}>{accounts.map((account) => <option key={account.id} value={account.id}>@{account.username || account.id}</option>)}</select></div><ReelPicker id="new-reel" label="Reel" accountId={accountId} value={mediaId} onChange={setMediaId} /><div className="field"><label htmlFor="new-keyword">Keyword</label><input id="new-keyword" value={keyword} onChange={(event) => setKeyword(event.target.value)} required /></div><div className="field"><label htmlFor="new-link">Link (optional)</label><input id="new-link" type="url" value={demoLink} onChange={(event) => setDemoLink(event.target.value)} placeholder="https://example.com" /><small>If provided, the link is included in the opening reply.</small></div><div className="field full"><label htmlFor="new-reply">Private reply text</label><textarea id="new-reply" value={replyText} onChange={(event) => setReplyText(event.target.value)} rows={4} required /></div></div><QuestionFlowBuilder accountId={accountId} value={qualificationFlow} onChange={setQualificationFlow} /><label className="start-paused-option"><input type="checkbox" checked={!active} onChange={(event) => setActive(!event.target.checked)} />Start this campaign paused</label><PublicReplyField value={publicReplyText} onChange={setPublicReplyText} />{error && <div className="form-error">{error}</div>}<div className="form-actions"><span>{mediaId ? `Selected Reel ID ${mediaId}` : 'Choose a Reel to continue'}</span><button className="primary-button" type="submit" disabled={saving || !mediaId}>{saving ? 'Saving...' : 'Create campaign'}</button></div></form>;
 }
 
 function PendingAccount({ onSaved }: { onSaved: () => Promise<void> }) {
@@ -69,9 +53,13 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
   billingRestricted: boolean;
 }) {
   const [connectError, setConnectError] = useState('');
+  const [listSearch, setListSearch] = useState('');
+  const [listStatus, setListStatus] = useState<'all' | 'active' | 'paused'>('all');
+  const filteredCampaigns = useMemo(() => campaigns.filter(item => (listStatus === 'all' || (listStatus === 'active') === item.active) && (!listSearch.trim() || `${item.keyword} ${item.mediaId} ${item.replyText}`.toLowerCase().includes(listSearch.trim().toLowerCase()))), [campaigns, listSearch, listStatus]);
+  const pagedCampaigns = usePaged(filteredCampaigns, 6, `${listSearch}|${listStatus}`);
   const [statusNotice, setStatusNotice] = useState('');
   const current = campaigns.find((campaign) => campaign.id === route.campaignId);
-  const isDetail = Boolean(route.campaignId || route.creating);
+  const isDetail = Boolean(route.campaignId);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const connectedAccounts = accounts.filter(account => !account.connectionStatus || account.connectionStatus === 'connected');
   async function disconnect(account: Account) {
@@ -97,8 +85,8 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
     {isDetail && <button className="subtle-button campaign-back" onClick={backToList}><ArrowLeft size={16} /> Back to campaigns</button>}
     <div className="page-heading">
       <div><div className="eyebrow"><span className="eyebrow-line" /> AUTOMATION SETUP</div>
-        <h1>{route.creating ? 'New campaign' : route.campaignId ? current?.keyword || 'Campaign not found' : 'Your campaigns'}<span className="heading-dot">.</span></h1>
-        <p>{route.creating ? 'Choose a Reel and set up your automatic reply.' : current ? `Instagram account ${accountLabel(current.accountId)} · Created ${formatDate(current.createdAt, false)}` : 'Choose a campaign to view and manage its settings.'}</p>
+        <h1>{route.campaignId ? current?.keyword || 'Campaign not found' : 'Your campaigns'}<span className="heading-dot">.</span></h1>
+        <p>{current ? `Instagram account ${accountLabel(current.accountId)} · Created ${formatDate(current.createdAt, false)}` : 'Choose a campaign to view and manage its settings.'}</p>
       </div>
       {current && !route.creating && <button className="campaign-status-button" onClick={() => onNavigate({ view: 'analytics', campaignId: current.id })}><BarChart3 size={17} />View analytics</button>}
       {!isDetail && <div className="campaign-heading-actions"><button className="subtle-button" onClick={() => void connect()}><Instagram size={18} /> Connect Instagram</button>{connectedAccounts.length > 0 && !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}</div>}
@@ -118,16 +106,32 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
       </li>)}</ul>
     </section>}
     {needsAccountId && <PendingAccount onSaved={onSaved} />}
-    {route.creating ? billingRestricted ? <section className="panel billing-panel"><p>Subscription access is required to create a campaign.</p><button className="primary-button" onClick={() => onNavigate({ view: 'billing' })}>Open billing</button></section> : connectedAccounts.length > 0 ? <div className="panel editor-panel"><NewCampaign accounts={connectedAccounts} onSaved={async (campaign) => { await onSaved(); onNavigate({ view: 'campaigns', campaignId: campaign.id }, true); }} /></div> : <div className="panel empty-state"><strong>Connect your Instagram account</strong><p>Connect an account before creating a campaign.</p><button className="primary-button" onClick={() => void connect()}>Connect Instagram</button></div>
-      : route.campaignId ? current ? <div className="panel editor-panel"><CampaignEditor key={current.id} campaign={current} billingRestricted={billingRestricted} onSaved={onSaved} onDeleted={() => { setStatusNotice(`${current.keyword}: campaign deleted.`); onNavigate({ view: 'campaigns' }, true); }} /></div> : <div className="panel empty-state"><strong>Campaign not found</strong><p>This campaign may no longer be available in your workspace.</p><button className="subtle-button" onClick={backToList}>View all campaigns <ArrowRight size={16} /></button></div>
+    {route.campaignId ? current ? <div className="panel editor-panel"><CampaignEditor key={current.id} campaign={current} billingRestricted={billingRestricted} onSaved={onSaved} onDeleted={() => { setStatusNotice(`${current.keyword}: campaign deleted.`); onNavigate({ view: 'campaigns' }, true); }} /></div> : <div className="panel empty-state"><strong>Campaign not found</strong><p>This campaign may no longer be available in your workspace.</p><button className="subtle-button" onClick={backToList}>View all campaigns <ArrowRight size={16} /></button></div>
       : campaigns.length ? <section className="panel campaign-list" aria-label="Campaign list">
-        <div className="campaign-list-heading"><h2>All campaigns</h2><span>{campaigns.length} {campaigns.length === 1 ? 'campaign' : 'campaigns'} · {campaigns.filter((campaign) => campaign.active).length} active</span></div>
-        <ul>{campaigns.map((campaign) => <li key={campaign.id} className="campaign-list-row"><a className="campaign-list-item" href={workspaceUrl({ view: 'campaigns', campaignId: campaign.id })} onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate({ view: 'campaigns', campaignId: campaign.id }); }}>
+        <div className="campaign-list-heading"><h2>All campaigns</h2><span>{campaigns.length} {campaigns.length === 1 ? 'campaign' : 'campaigns'} | {campaigns.filter((campaign) => campaign.active).length} active</span></div>
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <Tabs value={listStatus} onValueChange={value => setListStatus(value as typeof listStatus)}>
+            <TabsList aria-label="Filter campaigns by status">
+              <TabsTrigger value="all">All ({campaigns.length})</TabsTrigger>
+              <TabsTrigger value="active">Active ({campaigns.filter(item => item.active).length})</TabsTrigger>
+              <TabsTrigger value="paused">Paused ({campaigns.filter(item => !item.active).length})</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Input aria-label="Search campaigns" placeholder="Search keyword, Reel, or reply" value={listSearch} onChange={event => setListSearch(event.target.value)} className="h-10 sm:max-w-xs" />
+        </div>
+        {pagedCampaigns.total === 0 && <div className="empty-state"><strong>No campaigns match</strong><p>Try a different keyword or status.</p><button className="subtle-button" onClick={() => { setListSearch(''); setListStatus('all'); }}>Clear filters</button></div>}
+        <ul>{pagedCampaigns.rows.map((campaign) => <li key={campaign.id} className="campaign-list-row"><a className="campaign-list-item" href={workspaceUrl({ view: 'campaigns', campaignId: campaign.id })} onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate({ view: 'campaigns', campaignId: campaign.id }); }}>
           <ReelImage reel={campaign.mediaPreview ?? undefined} className="campaign-list-thumbnail" alt={`Reel preview for ${campaign.keyword}`} />
           <div className="campaign-list-copy"><strong>{campaign.keyword}</strong><span>{accountLabel(campaign.accountId)} · Reel {campaign.mediaId}</span><p>{campaign.replyText}</p></div>
           <div className="campaign-list-meta"><span className={`feature-state ${campaign.active ? '' : 'paused'}`}><span />{campaign.active ? 'Active' : 'Paused'}</span><small>Created {formatDate(campaign.createdAt, false)}</small></div>
           <ArrowRight size={19} className="campaign-list-arrow" />
-        </a><div className="campaign-list-action"><CampaignActions campaign={campaign} resumeRestricted={billingRestricted} onSaved={onSaved} onDeleted={() => {}} onNotice={setStatusNotice} /></div></li>)}</ul>
+        </a><div className="campaign-list-action"><CampaignActions campaign={campaign} resumeRestricted={billingRestricted} onSaved={onSaved} onDeleted={() => { }} onNotice={setStatusNotice} /></div></li>)}</ul>
+        <Pagination page={pagedCampaigns.page} pageCount={pagedCampaigns.pageCount} total={pagedCampaigns.total} pageSize={pagedCampaigns.pageSize} noun="campaigns" onPage={pagedCampaigns.setPage} />
       </section> : <div className="panel empty-state"><div className="empty-icon"><Settings2 size={25} /></div><strong>{accounts.length ? 'No campaigns yet' : 'Connect your Instagram account'}</strong><p>{accounts.length ? 'Create your first campaign to turn Reel comments into private replies.' : 'Connect your professional account, then choose a Reel for your first campaign.'}</p>{accounts.length ? !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button> : !needsAccountId && <button className="primary-button" onClick={() => void connect()}>Connect Instagram</button>}</div>}
+    {route.creating && (billingRestricted
+      ? <section className="panel billing-panel"><p>Subscription access is required to create a campaign.</p><button className="primary-button" onClick={() => onNavigate({ view: 'billing' })}>Open billing</button></section>
+      : connectedAccounts.length > 0
+        ? <NewCampaignDialog accounts={connectedAccounts} onClose={backToList} onCreated={async (campaign) => { await onSaved(); onNavigate({ view: 'campaigns', campaignId: campaign.id }, true); }} />
+        : <div className="panel empty-state"><strong>Connect your Instagram account</strong><p>Connect an account before creating a campaign.</p><button className="primary-button" onClick={() => void connect()}>Connect Instagram</button></div>)}
   </>;
 }
