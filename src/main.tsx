@@ -5,7 +5,6 @@ import { Landing } from './site/Landing';
 import './app/styles.css';
 import './site/site.css';
 
-// Preserve existing Meta OAuth returns that may still target the former root dashboard.
 if (window.location.pathname === '/' && new URLSearchParams(window.location.search).has('instagram')) {
   window.history.replaceState({}, '', `/app${window.location.search}`);
 }
