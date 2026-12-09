@@ -5,20 +5,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ── Tokens ─────────────────────────────────────────────── */
-.site, .ws {
+.site,
+.ws {
   --background: #f7f4ef;
   --foreground: #141a2b;
-  --surface: #ffffff;          /* elevation 1 */
-  --surface-raised: #efebe4;   /* elevation 2 / inset */
+  --surface: #ffffff;
+  /* elevation 1 */
+  --surface-raised: #efebe4;
+  /* elevation 2 / inset */
   --border: #d9d2c6;
-  --muted-foreground: #565b6c; /* 6.2:1 on background */
-  --primary: #ef8466;          /* ink-on-coral 7:1 */
+  --muted-foreground: #565b6c;
+  /* 6.2:1 on background */
+  --primary: #ef8466;
+  /* ink-on-coral 7:1 */
   --primary-foreground: #141a2b;
-  --accent-text: #a63d20;      /* coral as text: 5.9:1 */
+  --accent-text: #a63d20;
+  /* coral as text: 5.9:1 */
   --brand-mark: #e4694a;
   --ring: #141a2b;
   --nav-fill: rgb(255 255 255 / 0.72);
-  --inverse: #141a2b;          /* deliberately dark band in both themes */
+  --inverse: #141a2b;
+  /* deliberately dark band in both themes */
   --inverse-foreground: #f3efe8;
   --inverse-surface: #1d2542;
   --inverse-border: #323c63;
@@ -34,21 +41,30 @@
   --w-text: var(--foreground);
   --w-muted: var(--muted-foreground);
   --w-faint: #6b7083;
-  --w-tint-red: #fcebe9;   --w-ink-red: #a3241c;
-  --w-tint-coral: #fdeee8; --w-ink-coral: #a63d20;
-  --w-tint-amber: #fff3dc; --w-ink-amber: #865800;
-  --w-tint-green: #e2f1e8; --w-ink-green: #1f6a47;
-  --w-tint-blue: #e7effb;  --w-ink-blue: #1f4f99;
-  --w-tint-purple: #f0eafb; --w-ink-purple: #552a85;
+  --w-tint-red: #fcebe9;
+  --w-ink-red: #a3241c;
+  --w-tint-coral: #fdeee8;
+  --w-ink-coral: #a63d20;
+  --w-tint-amber: #fff3dc;
+  --w-ink-amber: #865800;
+  --w-tint-green: #e2f1e8;
+  --w-ink-green: #1f6a47;
+  --w-tint-blue: #e7effb;
+  --w-ink-blue: #1f4f99;
   color-scheme: light;
 }
-.dark .site, .site:where(.dark *), .dark .ws, .ws:where(.dark *) {
+
+.dark .site,
+.site:where(.dark *),
+.dark .ws,
+.ws:where(.dark *) {
   --background: #0f1424;
   --foreground: #f3efe8;
   --surface: #171e33;
   --surface-raised: #1f2742;
   --border: #2d3656;
-  --muted-foreground: #a3a9bd; /* 7.6:1 */
+  --muted-foreground: #a3a9bd;
+  /* 7.6:1 */
   --primary: #f4a186;
   --primary-foreground: #0f1424;
   --accent-text: #f4a186;
@@ -65,12 +81,16 @@
   --danger: #ffa59c;
   --danger-surface: #3a1b21;
   --w-faint: #8b91a6;
-  --w-tint-red: #3a1b21;   --w-ink-red: #ffa59c;
-  --w-tint-coral: #3a2420; --w-ink-coral: #f4a186;
-  --w-tint-amber: #382c18; --w-ink-amber: #f2c46d;
-  --w-tint-green: #17332a; --w-ink-green: #7fd6a6;
-  --w-tint-blue: #1b2a45;  --w-ink-blue: #9cc3ff;
-  --w-tint-purple: #2c2444; --w-ink-purple: #c9a8ff;
+  --w-tint-red: #3a1b21;
+  --w-ink-red: #ffa59c;
+  --w-tint-coral: #3a2420;
+  --w-ink-coral: #f4a186;
+  --w-tint-amber: #382c18;
+  --w-ink-amber: #f2c46d;
+  --w-tint-green: #17332a;
+  --w-ink-green: #7fd6a6;
+  --w-tint-blue: #1b2a45;
+  --w-ink-blue: #9cc3ff;
   color-scheme: dark;
 }
 
@@ -102,30 +122,153 @@
 
 /* ── Scoped reset (replaces Tailwind preflight) ─────────── */
 @layer base {
-  .ws, .ws *, .ws *::before, .ws *::after { box-sizing: border-box; }
-  .ws { font-family: 'DM Sans', var(--font-sans); }
-  .ws button, .ws input, .ws select, .ws textarea { font: inherit; color: inherit; }
-  .ws input, .ws select, .ws textarea { background-color: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
-  .ws input[type='checkbox'], .ws input[type='radio'] { background: none; border-radius: 0; }
-  .ws button { background: none; border: 0; padding: 0; cursor: pointer; }
-  .ws a { color: inherit; }
-  .ws :where(ul, ol) { list-style: none; }
-  .ws :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-  html:has(.ws) { background: #f7f4ef; }
-  html.dark:has(.ws) { background: #0f1424; }
-  html:has(.site) { scroll-behavior: smooth; scroll-padding-top: 6.5rem; background: #f7f4ef; }
-  html.dark:has(.site) { background: #0f1424; }
-  body:has(.site) { background: transparent; margin: 0; }
-  .site, .site *, .site *::before, .site *::after { box-sizing: border-box; border-color: var(--border); }
-  .site { font-family: var(--font-sans); color: var(--foreground); background: var(--background); line-height: 1.6; -webkit-font-smoothing: antialiased; }
-  .site h1, .site h2, .site h3, .site h4, .site p, .site ul, .site ol, .site dl, .site dd, .site figure { margin: 0; padding: 0; }
-  .site ul, .site ol { list-style: none; }
-  .site a { color: inherit; text-decoration: none; }
-  .site button, .site input, .site textarea, .site select { font: inherit; color: inherit; letter-spacing: inherit; }
-  .site button { background: none; border: 0; padding: 0; cursor: pointer; }
-  .site img { display: block; max-width: 100%; }
-  .site :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
-  .site ::selection { background: var(--primary); color: var(--primary-foreground); }
+
+  .ws,
+  .ws *,
+  .ws *::before,
+  .ws *::after {
+    box-sizing: border-box;
+  }
+
+  .ws {
+    font-family: 'DM Sans', var(--font-sans);
+  }
+
+  .ws button,
+  .ws input,
+  .ws select,
+  .ws textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  .ws input,
+  .ws select,
+  .ws textarea {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .ws input[type='checkbox'],
+  .ws input[type='radio'] {
+    background: none;
+    border-radius: 0;
+  }
+
+  .ws button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .ws a {
+    color: inherit;
+  }
+
+  .ws :where(ul, ol) {
+    list-style: none;
+  }
+
+  .ws :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  html:has(.ws) {
+    background: #f7f4ef;
+  }
+
+  html.dark:has(.ws) {
+    background: #0f1424;
+  }
+
+  html:has(.site) {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6.5rem;
+    background: #f7f4ef;
+  }
+
+  html.dark:has(.site) {
+    background: #0f1424;
+  }
+
+  body:has(.site) {
+    background: transparent;
+    margin: 0;
+  }
+
+  .site,
+  .site *,
+  .site *::before,
+  .site *::after {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+
+  .site {
+    font-family: var(--font-sans);
+    color: var(--foreground);
+    background: var(--background);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .site h1,
+  .site h2,
+  .site h3,
+  .site h4,
+  .site p,
+  .site ul,
+  .site ol,
+  .site dl,
+  .site dd,
+  .site figure {
+    margin: 0;
+    padding: 0;
+  }
+
+  .site ul,
+  .site ol {
+    list-style: none;
+  }
+
+  .site a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .site button,
+  .site input,
+  .site textarea,
+  .site select {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  .site button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .site img {
+    display: block;
+    max-width: 100%;
+  }
+
+  .site :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  .site ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
 }
 
 /* Brand mark rendered through a mask so it follows the theme token. */
@@ -137,13 +280,106 @@
   aspect-ratio: 739 / 549;
 }
 
-@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
-@keyframes sheet-in { from { opacity: 0; transform: translateY(-12px) scale(.98) } to { opacity: 1; transform: none } }
-@keyframes accordion-down { from { height: 0 } to { height: var(--radix-accordion-content-height) } }
-@keyframes accordion-up { from { height: var(--radix-accordion-content-height) } to { height: 0 } }
-.site [data-state='open'] > .accordion-body, .site [role='region'][data-state='open'] { animation: accordion-down .22s ease-out }
-.site [role='region'][data-state='closed'] { animation: accordion-up .2s ease-out }
-@media (prefers-reduced-motion: reduce) { .site [role='region'] { animation: none !important } }
+@keyframes fade-in {
+  from {
+    opacity: 0
+  }
 
-@keyframes dialog-in { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: none } }
-@keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98) } to { opacity: 1; transform: none } }
+  to {
+    opacity: 1
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(.98)
+  }
+
+  to {
+    opacity: 1;
+    transform: none
+  }
+}
+
+@keyframes accordion-down {
+  from {
+    height: 0
+  }
+
+  to {
+    height: var(--radix-accordion-content-height)
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height)
+  }
+
+  to {
+    height: 0
+  }
+}
+
+.site [data-state='open']>.accordion-body,
+.site [role='region'][data-state='open'] {
+  animation: accordion-down .22s ease-out
+}
+
+.site [role='region'][data-state='closed'] {
+  animation: accordion-up .2s ease-out
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site [role='region'] {
+    animation: none !important
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(.97)
+  }
+
+  to {
+    opacity: 1;
+    transform: none
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(.98)
+  }
+
+  to {
+    opacity: 1;
+    transform: none
+  }
+}
+
+/* Border glow: one lap every 16s, linear so the speed never changes. The delay lines every layer up on one leading edge. */
+@keyframes border-glow-run {
+  from {
+    stroke-dashoffset: 0px;
+  }
+
+  to {
+    stroke-dashoffset: -100px;
+  }
+}
+
+.border-glow-run {
+  animation: border-glow-run 16s linear infinite;
+  animation-delay: calc(var(--glow-len) * 0.16s);
+  animation-fill-mode: backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .border-glow-run {
+    animation: none;
+  }
+}

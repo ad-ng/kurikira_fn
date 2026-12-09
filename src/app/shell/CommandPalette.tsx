@@ -10,7 +10,6 @@ import { navItems } from './nav-config';
 const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform);
 export const SHORTCUT_LABEL = isMac ? '⌘ K' : 'Ctrl K';
 
-/** Global Cmd+K / Ctrl+K toggle. */
 export function useCommandShortcut(toggle: () => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -28,10 +27,9 @@ function Hint({ children }: { children: ReactNode }) {
   return <kbd className="rounded-md border border-border bg-raised px-1.5 py-0.5 text-xs font-bold text-muted">{children}</kbd>;
 }
 
-/** Search and jump: pages, campaigns, and common actions. Keyboard first, full touch support. */
-export function CommandPalette({ open, onOpenChange, user, campaigns, onView, onNavigate, onLogout, onToggleSidebar }: {
+export function CommandPalette({ open, onOpenChange, user, campaigns, onView, onNavigate, onLogout, onToggleSidebar, onRefresh }: {
   open: boolean; onOpenChange: (open: boolean) => void; user: User | null; campaigns: Campaign[];
-  onView: (view: View) => void; onNavigate: (route: WorkspaceRoute) => void; onLogout: () => void; onToggleSidebar: () => void;
+  onView: (view: View) => void; onNavigate: (route: WorkspaceRoute) => void; onLogout: () => void; onToggleSidebar: () => void; onRefresh: () => void;
 }) {
   const { setTheme } = useTheme();
   const run = (action: () => void) => () => { onOpenChange(false); action(); };
@@ -58,6 +56,7 @@ export function CommandPalette({ open, onOpenChange, user, campaigns, onView, on
                   <Command.Item value="action light theme" onSelect={run(() => setTheme('light'))} className={itemClass}>Switch to light theme</Command.Item>
                   <Command.Item value="action dark theme" onSelect={run(() => setTheme('dark'))} className={itemClass}>Switch to dark theme</Command.Item>
                   <Command.Item value="action system theme auto" onSelect={run(() => setTheme('system'))} className={itemClass}>Use system theme</Command.Item>
+                  <Command.Item value="action refresh reload data" onSelect={run(onRefresh)} className={itemClass}>Refresh this page</Command.Item>
                   <Command.Item value="action collapse expand sidebar toggle" onSelect={run(onToggleSidebar)} className={itemClass}>Collapse or expand sidebar</Command.Item>
                   <Command.Item value="action log out sign out" onSelect={run(onLogout)} className={`${itemClass} text-danger`}>Log out</Command.Item>
                 </Command.Group>

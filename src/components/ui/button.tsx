@@ -11,6 +11,7 @@ export const buttonVariants = cva(
         primary: 'bg-primary text-primary-fg hover:bg-foreground hover:text-background',
         secondary: 'border border-border bg-surface text-foreground hover:bg-raised',
         ghost: 'text-foreground hover:bg-raised',
+        danger: 'border border-danger/40 bg-surface text-danger hover:bg-danger-surface',
         inverse: 'bg-inverse-fg text-inverse hover:bg-primary hover:text-primary-fg',
         link: 'rounded-none px-0 text-accent underline underline-offset-4 hover:no-underline',
       },

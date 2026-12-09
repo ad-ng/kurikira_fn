@@ -1,4 +1,5 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
+import { LogOut, UserCog } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import type { User } from '../../features/auth/auth-api';
 import type { View } from '../workspace-route';
 
@@ -12,24 +13,15 @@ export function ProfileMenu({ user, onView, onLogout }: { user: User | null; onV
           <span aria-hidden="true" className="mb-0.5 size-2 rotate-45 border-b-2 border-r-2 border-current transition-transform group-data-[state=open]:-rotate-135 group-data-[state=open]:mb-0 group-data-[state=open]:mt-1" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64">
+      <DropdownMenuContent className="w-72">
         <div className="px-3 py-2.5">
-          <p className="truncate font-extrabold tracking-tight">{user?.email || 'Your account'}</p>
-          <p className="text-sm text-muted">{user?.role === 'ADMIN' ? 'Administrator' : 'Client account'}</p>
+          <p className="m-0 truncate font-extrabold tracking-tight">{user?.email || 'Your account'}</p>
+          <p className="m-0 text-sm text-muted">{user?.role === 'ADMIN' ? 'Administrator' : 'Client account'}</p>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>Account</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => onView('profile')}>Profile and preferences</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onView('billing')}>Billing</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onView('notifications')}>Notifications</DropdownMenuItem>
-        {user?.role === 'ADMIN' && (<>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>Admin</DropdownMenuLabel>
-          <DropdownMenuItem onSelect={() => onView('users')}>Users and clients</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onView('admin-billing')}>Billing management</DropdownMenuItem>
-        </>)}
+        <DropdownMenuItem onSelect={() => onView('profile')}><UserCog size={18} aria-hidden="true" />Account settings</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem destructive onSelect={onLogout}>Log out</DropdownMenuItem>
+        <DropdownMenuItem destructive onSelect={onLogout}><LogOut size={18} aria-hidden="true" />Log out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -4,9 +4,9 @@
   gap: 12px;
   padding: 14px 18px;
   margin: 0 0 18px;
-  background: var(--w-tint-purple);
-  border: 1px solid var(--w-tint-purple);
-  color: var(--w-ink-purple);
+  background: var(--w-tint-coral);
+  border: 1px solid var(--w-tint-coral);
+  color: var(--w-ink-coral);
   border-radius: 12px;
 }
 
@@ -65,8 +65,8 @@
 .billing-badge {
   width: fit-content;
   border-radius: 999px;
-  background: var(--w-tint-purple);
-  color: var(--w-ink-purple);
+  background: var(--w-tint-coral);
+  color: var(--w-ink-coral);
   padding: 5px 10px;
   font-size: 16px;
   font-weight: 650;
@@ -152,7 +152,7 @@
 }
 
 .billing-payment-state {
-  border: 1px solid var(--w-tint-purple);
+  border: 1px solid var(--w-tint-coral);
   border-radius: 10px;
   padding: 14px;
 }
@@ -272,8 +272,8 @@
   flex: 0 0 40px;
   height: 40px;
   border-radius: 10px;
-  background: var(--w-tint-purple);
-  color: var(--w-ink-purple);
+  background: var(--w-tint-coral);
+  color: var(--w-ink-coral);
 }
 
 .client-plan {
@@ -356,7 +356,7 @@
 
 .client-checkout-total>div:last-child {
   padding-top: 9px;
-  border-top: 1px solid var(--w-tint-purple);
+  border-top: 1px solid var(--w-tint-coral);
 }
 
 .client-checkout-total>div:last-child dd {

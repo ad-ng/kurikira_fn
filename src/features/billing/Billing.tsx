@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { PageLoading } from '../../components/feedback/PageLoading';
 import { CalendarDays, CreditCard, Smartphone } from 'lucide-react';
 import { ApiError } from '../../shared/http';
 import { billingApi, type AccessStatus, type BillingSummary, type CheckoutQuote, type Dashboard, type Environment, type Payment, type PaymentStatus, type Provider } from './billing-api';
@@ -156,8 +157,9 @@ export function Billing({ userId, refreshKey, onUpdated }: { userId: string; ref
     }
   }
 
+  if (!data && !error) return <><div className="page-heading"><div><h1>Billing<span className="heading-dot">.</span></h1><p>Manage your subscription and Mobile Money payments.</p></div></div><PageLoading layout="cards" label="Loading billing" /></>;
   if (!data) return <section className="panel billing-panel"><h1>Billing</h1>
-    <p role={error ? 'alert' : 'status'}>{error || 'Loading billing…'}</p>
+    <p role="alert">{error}</p>
     {error && <button type="button" className="subtle-button" onClick={() => {
       setError('');
       void refresh().catch(cause => setError(errorMessage(cause)));

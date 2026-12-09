@@ -23,10 +23,13 @@ function reelTitle(reel: Reel) {
 
 export function ReelImage({ reel, className = 'reel-image', alt = '' }: { reel?: Pick<Reel, "thumbnailUrl">; className?: string; alt?: string }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const thumbnailUrl = reel?.thumbnailUrl;
   const hasImage = Boolean(thumbnailUrl && thumbnailUrl !== failedUrl);
-  return <div className={className} role={hasImage ? undefined : 'img'} aria-label={hasImage ? undefined : 'Reel preview unavailable'}>
-    {hasImage ? <img src={thumbnailUrl!} alt={alt} loading="lazy" onError={() => setFailedUrl(thumbnailUrl!)} /> : <Film size={27} strokeWidth={1.5} />}
+  const waiting = hasImage && loadedUrl !== thumbnailUrl;
+  return <div className={`${className} relative`} role={hasImage ? undefined : 'img'} aria-label={hasImage ? undefined : 'Reel preview unavailable'} aria-busy={waiting || undefined}>
+    {hasImage ? <img key={thumbnailUrl} src={thumbnailUrl!} alt={alt} loading="lazy" onLoad={() => setLoadedUrl(thumbnailUrl!)} onError={() => setFailedUrl(thumbnailUrl!)} style={{ opacity: waiting ? 0 : 1, transition: 'opacity 200ms ease-out' }} /> : <Film size={27} strokeWidth={1.5} />}
+    {waiting && <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-raised motion-reduce:animate-none" />}
   </div>;
 }
 

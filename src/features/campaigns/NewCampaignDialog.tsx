@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { InstagramMark } from '../../components/brand/InstagramMark';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogBody, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { Input, Textarea } from '../../components/ui/input';
@@ -73,7 +74,7 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
             <DialogBody>
               <TabsContent value="trigger" className="grid gap-5 outline-none">
                 <div className="grid gap-2">
-                  <Label htmlFor="new-account">Instagram account</Label>
+                  <Label htmlFor="new-account" className="inline-flex items-center gap-2"><InstagramMark size={16} />Instagram account</Label>
                   <Select value={accountId} onValueChange={value => { setAccountId(value); setMediaId(''); }}>
                     <SelectTrigger id="new-account"><SelectValue /></SelectTrigger>
                     <SelectContent>{accounts.map(account => <SelectItem key={account.id} value={account.id}>@{account.username || account.id}</SelectItem>)}</SelectContent>
