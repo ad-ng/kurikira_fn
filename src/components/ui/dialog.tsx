@@ -1,5 +1,6 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export const Dialog = DialogPrimitive.Root;
@@ -17,6 +18,7 @@ export const DialogContent = React.forwardRef<
         ref={ref}
         className={cn(
           'fixed inset-0 z-[90] m-auto flex h-fit max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-[1.75rem] border border-border/70 bg-surface/85 text-foreground outline-none backdrop-blur-2xl backdrop-saturate-150 data-[state=open]:animate-[dialog-in_180ms_ease-out] motion-reduce:animate-none',
+          '[&_h2]:m-0 [&_h3]:m-0 [&_p]:m-0 [&_dl]:m-0 [&_dd]:m-0',
           size === 'lg' ? 'max-w-3xl' : 'max-w-xl',
           className,
         )}
@@ -47,11 +49,11 @@ export const DialogDescription = React.forwardRef<React.ElementRef<typeof Dialog
 );
 DialogDescription.displayName = 'DialogDescription';
 
-/** Corner close control drawn with text, not an icon. */
+/** Corner close control: an X with an accessible label. */
 export function DialogCloseButton() {
   return (
-    <DialogPrimitive.Close className="absolute right-4 top-4 inline-flex h-9 items-center rounded-full border border-border bg-surface px-3 text-xs font-bold text-foreground transition-colors hover:bg-raised">
-      Close
+    <DialogPrimitive.Close aria-label="Close" title="Close" className="absolute right-4 top-4 inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <X size={18} aria-hidden="true" />
     </DialogPrimitive.Close>
   );
 }

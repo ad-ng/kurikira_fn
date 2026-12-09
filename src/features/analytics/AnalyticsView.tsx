@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { PageLoading } from '../../components/feedback/PageLoading';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '../../components/ui/chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Label } from '../../components/ui/label';
-import { ArrowRight, BarChart3, CircleAlert, MessageCircle, MousePointerClick, RefreshCw, Send, UsersRound } from 'lucide-react';
+import { ArrowRight, BarChart3, CircleAlert, MessageCircle, MousePointerClick, Send, UsersRound } from 'lucide-react';
 import { analyticsApi, type AnalyticsReport } from './analytics-api';
 import type { Campaign } from '../campaigns/campaigns-api';
 
@@ -51,7 +52,7 @@ export function AnalyticsView({ campaigns, campaignId, refreshKey, onCampaignCha
       <span className="text-sm text-muted sm:pb-3.5">Dates shown in Kigali (CAT)</span>
     </div>
     {error && <div className="global-error" role="alert"><CircleAlert size={17} />{error}<button onClick={() => setRetry((value) => value + 1)}>Try again</button></div>}
-    {loading ? <div className="users-loading" role="status"><RefreshCw size={24} className="spin" />Loading performance…</div> : report && summary && <>
+    {loading ? <PageLoading layout="chart" label="Loading performance" /> : report && summary && <>
       <section className="metrics-grid growth-metrics" aria-label="Campaign metrics">{[
         { label: 'Matching comments', value: summary.matched, icon: MessageCircle, note: 'Comments that triggered a campaign' },
         { label: 'DMs accepted', value: summary.accepted, icon: Send, note: `${summary.acceptanceRate}% of matching comments` },

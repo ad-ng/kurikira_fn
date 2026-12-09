@@ -755,9 +755,9 @@ a:not(.site *) {
     color: #ef7555
 }
 
-.metric-icon.violet {
-    background: var(--w-tint-blue);
-    color: #8875d2
+.metric-icon.green {
+    background: var(--w-tint-green);
+    color: var(--w-ink-green)
 }
 
 .metric-icon.blue {
@@ -857,9 +857,6 @@ a:not(.site *) {
 .feature-instagram {
     width: 39px;
     height: 39px;
-    border-radius: 10px;
-    background: #f08473;
-    color: #fff;
     display: grid;
     place-items: center
 }

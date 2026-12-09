@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CircleAlert, CircleCheck, Plus, RefreshCw, Search, ShieldCheck, UserRound } from 'lucide-react';
+import { PageLoading } from '../../components/feedback/PageLoading';
+import { CircleAlert, CircleCheck, Plus, Search, ShieldCheck, UserRound } from 'lucide-react';
 import { usersApi, type ManagedUser, type UserPage } from './users-api';
 import type { User } from '../auth/auth-api';
 import { ApiError } from '../../shared/http';
@@ -40,7 +41,7 @@ export function UserManagement({ currentUser, onSessionChanged, refreshKey }: { 
     {error && <div className="global-error" role="alert"><CircleAlert size={16} />{error}<button onClick={() => setReload((key) => key + 1)}>Try again</button></div>}
     <section className="panel users-panel" aria-label="User management" aria-busy={loading}>
       <div className="users-toolbar"><div><h2>All users</h2><span>{result ? `${result.total} ${search ? 'matching ' : ''}${result.total === 1 ? 'user' : 'users'}` : 'Loading users…'}</span></div><div className="search-wrap"><Search size={17} /><input aria-label="Search users" placeholder="Search email or client…" maxLength={100} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></div></div>
-      {loading ? <div className="users-loading" role="status"><RefreshCw size={22} className="spin" /> Loading users…</div> : result?.users.length ? <><div className="users-list-labels" aria-hidden="true"><span>USER</span><span>CLIENT WORKSPACE</span><span>ROLE &amp; ACCESS</span><span /></div><ul className="users-list">{result.users.map((user) => <li className="users-list-row" key={user.id}>
+      {loading ? <PageLoading layout="table" label="Loading users" /> : result?.users.length ? <><div className="users-list-labels" aria-hidden="true"><span>USER</span><span>CLIENT WORKSPACE</span><span>ROLE &amp; ACCESS</span><span /></div><ul className="users-list">{result.users.map((user) => <li className="users-list-row" key={user.id}>
         <div className="managed-user"><div className="managed-user-avatar">{user.email[0].toUpperCase()}</div><div><strong>{user.email}{user.id === currentUser.id && <span className="user-self-tag">You</span>}</strong><small>Joined {new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Kigali', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(user.createdAt))}</small></div></div>
         <div className="managed-workspace"><small>Client workspace</small><strong>{user.client.name}</strong></div>
         <div className="managed-user-access"><span className={`user-role-badge ${user.role === 'ADMIN' ? 'admin' : ''}`}>{user.role === 'ADMIN' ? <ShieldCheck size={13} /> : <UserRound size={13} />}{user.role === 'ADMIN' ? 'Admin' : 'Client'}</span><span className={`user-access-status ${user.isActive ? '' : 'suspended'}`}><span />{user.isActive ? 'Active' : 'Suspended'}</span></div>

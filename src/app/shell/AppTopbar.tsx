@@ -1,5 +1,5 @@
-import { Menu, PanelLeftClose, PanelLeftOpen, RefreshCw, Search } from 'lucide-react';
-import { ThemeToggle } from '../../components/theme/ThemeToggle';
+import { PanelLeft, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import { ThemeMenu } from '../../components/theme/ThemeMenu';
 import type { User } from '../../features/auth/auth-api';
 import type { NotificationInbox } from '../../features/notifications/Notifications';
 import type { View } from '../workspace-route';
@@ -7,17 +7,16 @@ import { SHORTCUT_LABEL } from './CommandPalette';
 import { NotificationsMenu } from './NotificationsMenu';
 import { ProfileMenu } from './ProfileMenu';
 
-const iconButton = 'inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-raised';
+const iconButton = 'size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-raised';
 
-/** Sticky glass bar: blur + translucent solid fill + hairline border. Page title and breadcrumbs live in the page content. */
-export function AppTopbar({ user, inbox, refreshing, sidebarCollapsed, onMenu, onToggleSidebar, onSearch, onRefresh, onView, onOpenNotification, onLogout }: {
-  user: User | null; inbox: NotificationInbox; refreshing: boolean; sidebarCollapsed: boolean;
-  onMenu: () => void; onToggleSidebar: () => void; onSearch: () => void; onRefresh: () => void; onView: (view: View) => void; onOpenNotification: (href: string) => void; onLogout: () => void;
+export function AppTopbar({ user, inbox, sidebarCollapsed, onMenu, onToggleSidebar, onSearch, onView, onOpenNotification, onLogout }: {
+  user: User | null; inbox: NotificationInbox; sidebarCollapsed: boolean;
+  onMenu: () => void; onToggleSidebar: () => void; onSearch: () => void; onView: (view: View) => void; onOpenNotification: (href: string) => void; onLogout: () => void;
 }) {
   return (
     <header className="sticky top-0 z-40 flex h-[4.5rem] items-center justify-between gap-3 border-b border-border bg-nav px-4 backdrop-blur-md sm:px-6 lg:px-10">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <button type="button" onClick={onMenu} aria-label="Open navigation" className={`${iconButton} lg:hidden`}><Menu size={20} aria-hidden="true" /></button>
+        <button type="button" onClick={onMenu} aria-label="Open navigation" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-raised lg:hidden"><PanelLeft size={20} aria-hidden="true" /></button>
         <button type="button" onClick={onToggleSidebar} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} className={`${iconButton} hidden lg:inline-flex`}>
           {sidebarCollapsed ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
         </button>
@@ -28,10 +27,7 @@ export function AppTopbar({ user, inbox, refreshing, sidebarCollapsed, onMenu, o
         </button>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <button type="button" onClick={onRefresh} aria-label="Refresh dashboard" title="Refresh dashboard" className={`${iconButton} hidden md:inline-flex`}>
-          <RefreshCw size={18} aria-hidden="true" className={refreshing ? 'animate-spin' : ''} />
-        </button>
-        <ThemeToggle id="workspace" className="hidden sm:inline-flex" />
+        <ThemeMenu />
         <NotificationsMenu inbox={inbox} onOpenItem={onOpenNotification} onViewAll={() => onView('notifications')} />
         <ProfileMenu user={user} onView={onView} onLogout={onLogout} />
       </div>
