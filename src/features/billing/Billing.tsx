@@ -15,7 +15,7 @@ export const money = (amount: number | string, currency: string) =>
   new Intl.NumberFormat('en-RW', { maximumFractionDigits: 2 }).format(Number(amount)) + ' ' + currency;
 export const dateTime = (value?: string | null) => value ? new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kigali'
-}).format(new Date(value)) : '—';
+}).format(new Date(value)) : 'Not set';
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Billing is temporarily unavailable.';
 export const unresolved = (payment?: Payment | null) => payment?.status === 'PENDING' || payment?.status === 'UNCERTAIN';
 const monthLabel = (months: number) => `${months} ${months === 1 ? 'month' : 'months'}`;
@@ -179,8 +179,8 @@ export function Billing({ userId, refreshKey, onUpdated }: { userId: string; ref
   const trialActive = Boolean(subscription.trialDaysRemaining);
   const checkoutTiming = sandbox ? 'A successful test payment leaves your subscription dates unchanged.'
     : prepaidThrough ? `New time starts after your prepaid access ends on ${dateTime(prepaidThrough)}.`
-    : trialActive ? `Paid access starts after your trial ends on ${dateTime(subscription.trial?.endsAt)}.`
-    : 'Paid access starts when the payment is verified.';
+      : trialActive ? `Paid access starts after your trial ends on ${dateTime(subscription.trial?.endsAt)}.`
+        : 'Paid access starts when the payment is verified.';
 
   function reviewPayment(event: FormEvent) {
     event.preventDefault();
@@ -234,63 +234,63 @@ export function Billing({ userId, refreshKey, onUpdated }: { userId: string; ref
           <strong>{paymentLabels[transaction.status]} · {money(transaction.amount, transaction.currency)} · {transaction.durationDays} days</strong>
           <p>{transaction.status === 'PENDING' ? 'Approve the payment on your phone and wait for confirmation.'
             : transaction.status === 'UNCERTAIN' ? 'We’re verifying this payment. Keep your payment reference for support.'
-            : transaction.status === 'FAILED' ? 'The provider reported that the payment failed. You can try again.'
-            : transaction.environment === 'SANDBOX' ? 'Your test payment was verified. Your subscription dates are unchanged.'
-            : 'Your payment was verified. Your updated access dates appear under Your subscription.'}</p>
+              : transaction.status === 'FAILED' ? 'The provider reported that the payment failed. You can try again.'
+                : transaction.environment === 'SANDBOX' ? 'Your test payment was verified. Your subscription dates are unchanged.'
+                  : 'Your payment was verified. Your updated access dates appear under Your subscription.'}</p>
           <small className="billing-reference">{transaction.id}</small>
           {isOpen && paymentProvider?.pinInstructions.map(instruction => <p key={instruction}>{instruction}</p>)}
           {isOpen && pollEnded && <button type="button" className="subtle-button" onClick={() => setPollKey(key => key + 1)}>Check payment status</button>}
         </div>}
         {hasOtherOpen ? <button type="button" className="subtle-button" onClick={() => setTransaction(data.openPayment)}>View the payment awaiting verification</button> : isOpen ? null : !plan.available ? <p>Subscriptions are currently unavailable.</p>
           : providerError ? <><p className="form-error" role="alert">{providerError}</p><button className="subtle-button" onClick={loadProviders}>Reload providers</button></>
-          : !providerInfo ? <p role="status">Loading payment providers…</p>
-          : !terms.length ? <p>No Mobile Money provider is available for this offer.</p>
-          : quote ? <div className="billing-confirm">
-            <h3>Review payment</h3>
-            <dl className="client-checkout-total">
-              <div><dt>Access purchased</dt><dd>{monthLabel(quote.months)} · {quote.expectedDurationDays} days</dd></div>
-              <div><dt>Mobile Money</dt><dd>{providers.find(item => item.id === quote.provider)?.name ?? quote.provider} · •••• {quote.phone.replace(/\D/g, '').slice(-4)}</dd></div>
-              <div><dt>Total</dt><dd>{money(quote.expectedAmount, quote.expectedCurrency)}</dd></div>
-            </dl>
-            <p className="client-checkout-timing">{checkoutTiming}</p>
-            <p>Approve the payment on your phone after submitting.</p>
-            {subscription.suspended && <p>Only an administrator can lift the workspace suspension.</p>}
-            <div className="billing-actions"><button type="button" className="primary-button" disabled={busy} onClick={() => void initiate()}>{busy ? 'Submitting…' : sandbox ? 'Submit test payment' : 'Confirm payment'}</button>
-              <button type="button" className="subtle-button" disabled={busy} onClick={() => setQuote(null)}>Edit payment details</button></div>
-          </div> : <form className="billing-form client-billing-form" onSubmit={reviewPayment}>
-            <label>Billing duration<select value={months} aria-describedby="billing-month-length" onChange={event => {
-              const next = Number(event.target.value);
-              setSelectedMonths(next);
-              if (checkoutProvider && !supportsTerm(checkoutProvider, next)) setSelected('');
-            }}>
-              {terms.map(term => <option key={term} value={term}>{monthLabel(term)}</option>)}
-            </select></label>
-            <small id="billing-month-length">Each billing month includes {plan.durationDays} days of access.</small>
-            <label>Mobile Money provider<select required value={checkoutProvider?.id ?? ''} onChange={event => setSelected(event.target.value)}>
-              <option value="">Choose a provider</option>{termProviders.map(item => <option key={item.id} value={item.id}>{item.name}{item.status === 'DELAYED' ? ' (delayed)' : ''}</option>)}
-            </select></label>
-            <label>Mobile Money number<input type="tel" inputMode="tel" autoComplete="tel" required maxLength={30} value={phone} onChange={event => setPhone(event.target.value)} /></label>
-            <dl className="client-checkout-total" aria-live="polite">
-              <div><dt>Access purchased</dt><dd>{durationDays} days</dd></div>
-              <div><dt>Total</dt><dd>{money(total, plan.currency)}</dd></div>
-            </dl>
-            <p className="client-checkout-timing">{checkoutTiming}</p>
-            <button className="primary-button" type="submit" disabled={busy}>Review payment</button>
-          </form>}
+            : !providerInfo ? <p role="status">Loading payment providers…</p>
+              : !terms.length ? <p>No Mobile Money provider is available for this offer.</p>
+                : quote ? <div className="billing-confirm">
+                  <h3>Review payment</h3>
+                  <dl className="client-checkout-total">
+                    <div><dt>Access purchased</dt><dd>{monthLabel(quote.months)} · {quote.expectedDurationDays} days</dd></div>
+                    <div><dt>Mobile Money</dt><dd>{providers.find(item => item.id === quote.provider)?.name ?? quote.provider} · •••• {quote.phone.replace(/\D/g, '').slice(-4)}</dd></div>
+                    <div><dt>Total</dt><dd>{money(quote.expectedAmount, quote.expectedCurrency)}</dd></div>
+                  </dl>
+                  <p className="client-checkout-timing">{checkoutTiming}</p>
+                  <p>Approve the payment on your phone after submitting.</p>
+                  {subscription.suspended && <p>Only an administrator can lift the workspace suspension.</p>}
+                  <div className="billing-actions"><button type="button" className="primary-button" disabled={busy} onClick={() => void initiate()}>{busy ? 'Submitting…' : sandbox ? 'Submit test payment' : 'Confirm payment'}</button>
+                    <button type="button" className="subtle-button" disabled={busy} onClick={() => setQuote(null)}>Edit payment details</button></div>
+                </div> : <form className="billing-form client-billing-form" onSubmit={reviewPayment}>
+                  <label>Billing duration<select value={months} aria-describedby="billing-month-length" onChange={event => {
+                    const next = Number(event.target.value);
+                    setSelectedMonths(next);
+                    if (checkoutProvider && !supportsTerm(checkoutProvider, next)) setSelected('');
+                  }}>
+                    {terms.map(term => <option key={term} value={term}>{monthLabel(term)}</option>)}
+                  </select></label>
+                  <small id="billing-month-length">Each billing month includes {plan.durationDays} days of access.</small>
+                  <label>Mobile Money provider<select required value={checkoutProvider?.id ?? ''} onChange={event => setSelected(event.target.value)}>
+                    <option value="">Choose a provider</option>{termProviders.map(item => <option key={item.id} value={item.id}>{item.name}{item.status === 'DELAYED' ? ' (delayed)' : ''}</option>)}
+                  </select></label>
+                  <label>Mobile Money number<input type="tel" inputMode="tel" autoComplete="tel" required maxLength={30} value={phone} onChange={event => setPhone(event.target.value)} /></label>
+                  <dl className="client-checkout-total" aria-live="polite">
+                    <div><dt>Access purchased</dt><dd>{durationDays} days</dd></div>
+                    <div><dt>Total</dt><dd>{money(total, plan.currency)}</dd></div>
+                  </dl>
+                  <p className="client-checkout-timing">{checkoutTiming}</p>
+                  <button className="primary-button" type="submit" disabled={busy}>Review payment</button>
+                </form>}
       </section>
     </div>
     <section className="panel billing-panel">
       <h2>Payment history</h2>
       {data.payments.length ? <div className="billing-table"><table><thead><tr><th scope="col">Date</th><th scope="col">Amount</th>
         <th scope="col">Duration</th><th scope="col">Provider</th><th scope="col">Status</th><th scope="col">Reference</th></tr></thead><tbody>
-        {data.payments.map(payment => <tr key={payment.id}><td>{dateTime(payment.createdAt)}</td><td>{money(payment.amount, payment.currency)}</td>
-          <td>{payment.durationDays} days</td>
-          <td>{providerInfo?.providers.find(item => item.id === payment.provider)?.name ?? payment.provider}</td>
-          <td>{paymentLabels[payment.status]}{payment.environment === 'SANDBOX' ? ' · Sandbox' : ''}</td>
-          <td><button type="button" className="subtle-button billing-reference" disabled={busy} onClick={() => {
-            setTransaction(payment); setQuote(null); setPollKey(0); scrollToPayment();
-          }}>{payment.id}</button></td></tr>)}
-      </tbody></table></div> : <p>No payments yet.</p>}
+          {data.payments.map(payment => <tr key={payment.id}><td>{dateTime(payment.createdAt)}</td><td>{money(payment.amount, payment.currency)}</td>
+            <td>{payment.durationDays} days</td>
+            <td>{providerInfo?.providers.find(item => item.id === payment.provider)?.name ?? payment.provider}</td>
+            <td>{paymentLabels[payment.status]}{payment.environment === 'SANDBOX' ? ' · Sandbox' : ''}</td>
+            <td><button type="button" className="subtle-button billing-reference" disabled={busy} onClick={() => {
+              setTransaction(payment); setQuote(null); setPollKey(0); scrollToPayment();
+            }}>{payment.id}</button></td></tr>)}
+        </tbody></table></div> : <p>No payments yet.</p>}
       <BillingPager page={page} pageSize={20} total={data.count} onChange={setPage} />
     </section>
     <p className="billing-actions"><a href="/#contact">Contact support</a><a href="/data-deletion/">Request account or data deletion</a></p>
