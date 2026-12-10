@@ -156,8 +156,8 @@ function Workspaces({ refreshKey, onOpen }: { refreshKey: number; onOpen: (id: s
 }
 
 const accessActions = {
-  GRANT: 'Grant complimentary access', EXTEND_GRANT: 'Extend a complimentary grant', REVOKE_GRANT: 'Revoke a complimentary grant',
-  EXTEND_TRIAL: 'Extend current trial', ADDITIONAL_TRIAL: 'Grant an additional trial', SUSPEND: 'Suspend workspace access', RESTORE: 'Restore workspace eligibility'
+  GRANT: 'Grant complimentary access', EXTEND_GRANT: 'Extend a complimentary grant', SHORTEN_GRANT: 'Shorten a complimentary grant', REVOKE_GRANT: 'Revoke a complimentary grant',
+  EXTEND_TRIAL: 'Extend current trial', SHORTEN_TRIAL: 'Shorten current trial', END_TRIAL: 'End trial now', ADDITIONAL_TRIAL: 'Grant an additional trial', SUSPEND: 'Suspend workspace access', RESTORE: 'Restore workspace eligibility'
 };
 type Action = keyof typeof accessActions;
 const validDate = (value: number) => Number.isFinite(value) ? new Date(value).toISOString() : null;
@@ -172,18 +172,29 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const grants = workspace.billingGrants.filter(item => !item.revokedAt && (!item.endsAt || Date.parse(item.endsAt) > Date.now()));
+  const now = Date.now();
+  const trial = workspace.subscription.trial;
+  const trialEnd = trial ? Date.parse(trial.endsAt) : 0;
+  const trialActive = trialEnd > now;
+  const hasScheduledTrial = workspace.billingTrials.some(period => !period.cancelledAt && Date.parse(period.startsAt) > now);
+  const grants = workspace.billingGrants.filter(item => !item.revokedAt && (!item.endsAt || Date.parse(item.endsAt) > now));
   const grant = grants.find(item => item.id === grantId);
-  const grantLength = ['GRANT', 'EXTEND_GRANT'].includes(action);
-  const trialLength = ['EXTEND_TRIAL', 'ADDITIONAL_TRIAL'].includes(action);
-  const wantsGrant = ['EXTEND_GRANT', 'REVOKE_GRANT'].includes(action);
+  const grantLength = action === 'GRANT' || action === 'EXTEND_GRANT';
+  const trialLength = action === 'EXTEND_TRIAL' || action === 'ADDITIONAL_TRIAL';
+  const shortening = action === 'SHORTEN_TRIAL' || action === 'SHORTEN_GRANT';
+  const wantsGrant = action === 'EXTEND_GRANT' || action === 'SHORTEN_GRANT' || action === 'REVOKE_GRANT';
   const baseline = action === 'EXTEND_GRANT' && grant?.endsAt ? Date.parse(grant.endsAt)
-    : trialLength && workspace.subscription.trial ? Math.max(Date.now(), Date.parse(workspace.subscription.trial.endsAt)) : Date.now();
-  const endsAt = grantLength && duration === 'custom' && custom ? validDate(Date.parse(`${custom}:00+02:00`)) : null;
+    : action === 'EXTEND_TRIAL' ? trialEnd
+    : action === 'ADDITIONAL_TRIAL' ? Math.max(now, ...workspace.billingTrials.filter(period => !period.cancelledAt).map(period => Date.parse(period.endsAt)))
+    : now;
+  const wantsDate = shortening || (grantLength && duration === 'custom');
+  const endsAt = wantsDate && custom ? validDate(Date.parse(`${custom}:00+02:00`)) : null;
   const indefinite = grantLength && duration === 'indefinite';
   const days = trialLength ? trialDays : Number(duration);
-  const preview = endsAt ?? (indefinite ? null : validDate(baseline + days * 86400000));
-  const ready = confirm && !busy && reason.trim().length > 0 && (!wantsGrant || Boolean(grantId));
+  const preview = endsAt ?? (indefinite || shortening ? null : validDate(baseline + days * 86400000));
+  const latestEnd = action === 'SHORTEN_TRIAL' ? trialEnd : action === 'SHORTEN_GRANT' && grant?.endsAt ? Date.parse(grant.endsAt) : Infinity;
+  const dateValid = !wantsDate || (endsAt !== null && Date.parse(endsAt) > (shortening ? now : baseline) && Date.parse(endsAt) < latestEnd);
+  const ready = confirm && !busy && reason.trim().length > 0 && (!wantsGrant || Boolean(grantId)) && dateValid;
 
   useEffect(() => { setConfirm(false); }, [action, duration, trialDays, custom, grantId, reason]);
 
@@ -199,9 +210,16 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
     finally { setBusy(false); }
   }
 
-  const allowed = Object.entries(accessActions).filter(([value]) => value !== (workspace.subscription.suspended ? 'SUSPEND' : 'RESTORE'));
+  const allowed = Object.entries(accessActions).filter(([value]) => {
+    if (value === 'SUSPEND' || value === 'RESTORE') return workspace.subscription.suspended === (value === 'RESTORE');
+    if (value === 'EXTEND_TRIAL' || value === 'SHORTEN_TRIAL') return trialActive;
+    if (value === 'END_TRIAL') return trialActive || hasScheduledTrial;
+    if (value === 'EXTEND_GRANT') return grants.some(item => item.endsAt);
+    if (value === 'SHORTEN_GRANT' || value === 'REVOKE_GRANT') return grants.length > 0;
+    return true;
+  });
   return <form className="grid max-w-3xl gap-4" onSubmit={submit}>
-    <Field label="Action" id="access-action"><Select value={action} onValueChange={value => { setAction(value as Action); setGrantId(''); setError(''); }}>
+    <Field label="Action" id="access-action"><Select value={action} onValueChange={value => { setAction(value as Action); setGrantId(''); setCustom(''); setError(''); }}>
       <SelectTrigger id="access-action"><SelectValue /></SelectTrigger>
       <SelectContent>{allowed.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></Field>
     {wantsGrant && <Field label="Complimentary grant" id="access-grant"><Select value={grantId} onValueChange={setGrantId}>
@@ -212,9 +230,14 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
       <SelectTrigger id="access-duration"><SelectValue /></SelectTrigger>
       <SelectContent>{[7, 14, 30, 90].map(count => <SelectItem key={count} value={String(count)}>{count} days</SelectItem>)}
         <SelectItem value="custom">Custom expiration</SelectItem><SelectItem value="indefinite">Indefinite</SelectItem></SelectContent></Select></Field>}
-    {grantLength && duration === 'custom' && <Field label="Expiration in Kigali time" id="access-custom"><Input id="access-custom" type="datetime-local" required value={custom} onChange={event => setCustom(event.target.value)} /></Field>}
+    {wantsDate && <Field label="Expiration in Kigali time" id="access-custom" hint={shortening ? 'Choose a future time before the current end, if one is set.' : undefined}>
+      <Input id="access-custom" type="datetime-local" required value={custom} onChange={event => setCustom(event.target.value)} />
+      {custom && !dateValid && <p className="text-sm text-danger" role="alert">Choose a valid expiration for this action.</p>}
+    </Field>}
     {trialLength && <Field label="Additional trial days" id="access-trial"><Input id="access-trial" required type="number" min={1} max={365} value={trialDays} onChange={event => setTrialDays(Number(event.target.value))} /></Field>}
     {(grantLength || trialLength) && <p className="m-0 rounded-xl bg-raised px-4 py-3 text-sm">Resulting expiration {indefinite ? 'is indefinite' : preview ? `is ${dateTime(preview)}` : 'depends on the date selected'}.</p>}
+    {action === 'SHORTEN_TRIAL' && <p className="m-0 rounded-xl bg-raised px-4 py-3 text-sm">Trial access ends at the selected time, including any scheduled trial time beyond it. Paid and complimentary access keep their dates.</p>}
+    {action === 'END_TRIAL' && <p className="m-0 rounded-xl bg-raised px-4 py-3 text-sm">Current and scheduled trials end now. Any valid paid or complimentary access continues.</p>}
     {action === 'SUSPEND' && <p className="m-0 rounded-xl bg-raised px-4 py-3 text-sm">Suspension immediately blocks workspace automation and preserves billing history.</p>}
     {action === 'REVOKE_GRANT' && <p className="m-0 rounded-xl bg-raised px-4 py-3 text-sm">The selected grant ends immediately. Any valid trial or paid access continues.</p>}
     {action === 'RESTORE' && <p className="m-0 rounded-xl bg-raised px-4 py-3 text-sm">Automation resumes only if the workspace still has a valid entitlement.</p>}
@@ -263,7 +286,7 @@ function WorkspaceRecord({ id, refreshKey, onBack, onPayments, onSaved }: { id: 
         {(data.billingGrants.length > 0 || data.billingTrials.length > 0 || data.billingPeriods.length > 0) && <div className="grid gap-3">
           {data.billingGrants.length > 0 && <History title="Complimentary grant history">{data.billingGrants.map(grant => <li key={grant.id}>{dateTime(grant.startsAt)} to {grant.endsAt ? dateTime(grant.endsAt) : 'indefinite'}
             {grant.revokedAt && ` · Revoked ${dateTime(grant.revokedAt)}`} · {grant.reason}</li>)}</History>}
-          {data.billingTrials.length > 0 && <History title="Trial history">{data.billingTrials.map(period => <li key={period.startsAt}>{dateTime(period.startsAt)} to {dateTime(period.endsAt)}</li>)}</History>}
+          {data.billingTrials.length > 0 && <History title="Trial history">{data.billingTrials.map(period => <li key={period.id}>{dateTime(period.startsAt)} to {dateTime(period.endsAt)}{period.cancelledAt && ` · Cancelled ${dateTime(period.cancelledAt)}`}</li>)}</History>}
           {data.billingPeriods.length > 0 && <History title="Paid subscription periods">{data.billingPeriods.map(period => <li key={period.startsAt}>{dateTime(period.startsAt)} to {dateTime(period.endsAt)}</li>)}</History>}
         </div>}
       </Panel>

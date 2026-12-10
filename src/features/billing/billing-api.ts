@@ -116,7 +116,7 @@ export type WorkspaceDetail = Pick<
   "id" | "name" | "createdAt" | "subscription"
 > & {
   billingGrants: Grant[];
-  billingTrials: Period[];
+  billingTrials: (Period & { id: string; cancelledAt?: string | null })[];
   billingPeriods: Period[];
   revision: string;
   users: { id: string; email: string; createdAt: string; role: string }[];
