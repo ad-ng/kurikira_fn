@@ -429,7 +429,7 @@ function PlanSettings({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
   </form>;
 }
 
-export function AdminBilling({ refreshKey }: { refreshKey: number }) {
+export function AdminBilling({ refreshKey, onAccessRefresh }: { refreshKey: number; onAccessRefresh: () => void }) {
   const [tab, setTab] = useState<Tab>('overview');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [workspace, setWorkspace] = useState('');
@@ -438,7 +438,10 @@ export function AdminBilling({ refreshKey }: { refreshKey: number }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const version = refreshKey + revision;
-  const refresh = () => setRevision(current => current + 1);
+  const refresh = () => {
+    setRevision(current => current + 1);
+    onAccessRefresh();
+  };
   useEffect(() => {
     let live = true;
     setError('');

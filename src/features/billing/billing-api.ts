@@ -172,7 +172,7 @@ export const billingApi = {
         | "available"
       >
     >(`${base}/offer`),
-  summary: () => request<BillingSummary>(`${base}/summary`),
+  summary: (signal?: AbortSignal) => request<BillingSummary>(`${base}/summary`, { signal }),
   dashboard: (page: number) => request<Dashboard>(`${base}?page=${page}`),
   providers: () =>
     request<{ environment: Environment; providers: Provider[] }>(

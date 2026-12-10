@@ -57,21 +57,39 @@ export default function WorkspaceApp() {
   }, []);
   const [usersRefreshKey, setUsersRefreshKey] = useState(0);
   const [billing, setBilling] = useState<BillingSummary | null>(null);
+  const [billingRefreshKey, setBillingRefreshKey] = useState(0);
+  const refreshBilling = useCallback(() => setBillingRefreshKey(key => key + 1), []);
+  const viewingBilling = view === 'billing';
   useEffect(() => {
-    if (!authenticated || !user?.id) return;
-    let active = true;
-    const loadBilling = () => {
-      if (document.visibilityState !== 'visible') return;
-      void billingApi.summary().then(result => { if (active) setBilling(result); }).catch(() => { });
+    if (!authenticated || !user?.id) {
+      setBilling(null);
+      return;
+    }
+    let pending: AbortController | undefined;
+    const loadBilling = async () => {
+      if (document.visibilityState !== 'visible' || pending) return;
+      const controller = new AbortController();
+      pending = controller;
+      try {
+        const result = await billingApi.summary(controller.signal);
+        if (!controller.signal.aborted) setBilling(result);
+      } catch {
+        // Keep the last successful summary until the next refresh.
+      } finally {
+        pending = undefined;
+      }
     };
-    loadBilling();
-    const timer = setInterval(loadBilling, 30000);
+    void loadBilling();
+    const timer = setInterval(loadBilling, 15000);
+    window.addEventListener('focus', loadBilling);
     document.addEventListener('visibilitychange', loadBilling);
     return () => {
-      active = false; clearInterval(timer);
+      pending?.abort();
+      clearInterval(timer);
+      window.removeEventListener('focus', loadBilling);
       document.removeEventListener('visibilitychange', loadBilling);
     };
-  }, [authenticated, user?.id, usersRefreshKey]);
+  }, [authenticated, user?.id, billingRefreshKey, viewingBilling]);
   const refreshSession = useCallback(async () => {
     const session = await authApi.session();
     setUser(session.user); setAuthenticated(session.authenticated);
@@ -162,6 +180,7 @@ export default function WorkspaceApp() {
     navigate({ view: nextView as View, leadId: target.searchParams.get('lead') || undefined, campaignId: target.searchParams.get('campaign') || undefined });
   };
   const refreshCurrent = () => {
+    refreshBilling();
     if (view === 'notifications') { void inbox.refresh(); return; }
     if (['users', 'analytics', 'leads', 'billing', 'admin-billing', 'affiliates', 'admin-affiliates'].includes(view)) setUsersRefreshKey(key => key + 1); else void refresh();
   };
@@ -172,8 +191,8 @@ export default function WorkspaceApp() {
     <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} user={user} campaigns={campaigns} onView={setView} onNavigate={navigate} onLogout={() => void logout()} onToggleSidebar={() => setSidebarCollapsed(value => !value)} onRefresh={refreshCurrent} />
     <div className="flex min-w-0 flex-1 flex-col">
       <AppTopbar user={user} inbox={inbox} sidebarCollapsed={sidebarCollapsed} onMenu={() => setMobileMenuOpen(true)} onToggleSidebar={() => setSidebarCollapsed(value => !value)} onSearch={() => setPaletteOpen(true)} onView={setView} onOpenNotification={openNotification} onLogout={() => void logout()} />
-      <main className="main-content"><Breadcrumbs crumbs={crumbs} />{!['billing', 'admin-billing', 'affiliates', 'admin-affiliates'].includes(view) && <BillingBanner data={billing} onOpen={() => setView('billing')} />}{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'billing' ? user && <Billing key={user.id} userId={user.id} refreshKey={usersRefreshKey} onUpdated={setBilling} />
-        : view === 'admin-billing' ? user?.role === 'ADMIN' ? <AdminBilling refreshKey={usersRefreshKey} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>
+      <main className="main-content"><Breadcrumbs crumbs={crumbs} />{!['billing', 'admin-billing', 'affiliates', 'admin-affiliates'].includes(view) && <BillingBanner data={billing} onOpen={() => setView('billing')} />}{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'billing' ? user && <Billing key={user.id} userId={user.id} refreshKey={usersRefreshKey} summary={billing} onAccessRefresh={refreshBilling} />
+        : view === 'admin-billing' ? user?.role === 'ADMIN' ? <AdminBilling refreshKey={usersRefreshKey} onAccessRefresh={refreshBilling} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>
           : view === 'affiliates' ? user && <Affiliates key={user.id} refreshKey={usersRefreshKey} />
           : view === 'admin-affiliates' ? user?.role === 'ADMIN' ? <AdminAffiliates refreshKey={usersRefreshKey} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>
           : view === 'profile' ? <Profile /> : view === 'notifications' ? <Notifications inbox={inbox} onProfile={() => setView('profile')} onOpen={openNotification} /> : view === 'analytics' ? <AnalyticsView campaigns={campaigns} campaignId={route.campaignId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'analytics', campaignId: id || undefined })} onOpenCampaign={(id) => navigate({ view: 'campaigns', campaignId: id })} onLeads={(id) => navigate({ view: 'leads', campaignId: id })} /> : view === 'leads' ? <LeadManagement campaigns={campaigns} campaignId={route.campaignId} leadId={route.leadId} refreshKey={usersRefreshKey} onCampaignChange={(id) => navigate({ view: 'leads', campaignId: id || undefined })} onOpen={(id) => navigate({ view: 'leads', campaignId: route.campaignId, leadId: id })} onClose={() => navigate({ view: 'leads', campaignId: route.campaignId })} /> : view === 'users' ? user?.role === 'ADMIN' ? <UserManagement currentUser={user} onSessionChanged={refreshSession} refreshKey={usersRefreshKey} /> : <div className="panel empty-state"><strong>Administrator access required</strong><p>User management is available to administrators.</p><button className="subtle-button" onClick={() => setView('overview')}>Back to overview <ArrowRight size={16} /></button></div> : !overview ? <PageLoading layout={view === 'overview' ? 'overview' : view === 'campaigns' ? 'list' : 'table'} label="Loading your workspace" /> : view === 'overview' ? <OverviewView overview={overview} campaigns={campaigns} comments={comments} onView={setView} /> : view === 'campaigns' ? <CampaignsView campaigns={campaigns} accounts={accounts} needsAccountId={needsAccountId} onSaved={refreshCampaigns} billingRestricted={Boolean(billing?.subscription.suspended || (billing?.enforcementEnabled && !billing.subscription.allowed))} route={route} onNavigate={navigate} /> : <ActivityView comments={comments} />}</main><footer className="flex justify-between gap-4 border-t border-border px-4 py-4 text-xs text-muted sm:px-6 lg:px-10"><span className="truncate">{user?.email || 'kurikira'} | NGOGA Digitals</span><span className="hidden items-center gap-1 sm:flex">Made to turn interest into conversation <ArrowDownRight size={14} /></span></footer></div></div></TooltipProvider></SiteProviders>;

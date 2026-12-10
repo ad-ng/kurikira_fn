@@ -27,7 +27,7 @@ export function BillingBanner({ data, onOpen }: { data: BillingSummary | null; o
   if (!data) return null;
   const { subscription, plan, enforcementEnabled } = data;
   if (subscription.status === 'TRIAL') return <aside className="billing-banner">
-    <CreditCard size={20} /><p>Your free trial ends in <strong>{subscription.trialDaysRemaining} {subscription.trialDaysRemaining === 1 ? 'day' : 'days'}</strong>.
+    <CreditCard size={20} /><p>Your free trial ends <strong>{dateTime(subscription.trial?.endsAt)} (Kigali time)</strong>.
       {plan.available && <> Continue with Kurikira for <strong>{money(plan.amount, plan.currency)}</strong> every {plan.durationDays} days.</>}</p>
     <button type="button" className="subtle-button" onClick={onOpen}>View billing</button>
   </aside>;
@@ -46,7 +46,12 @@ export function BillingPager({ page, pageSize, total, onChange }: { page: number
     <button type="button" className="subtle-button" disabled={page * pageSize >= total} onClick={() => onChange(page + 1)}>Next</button></div>;
 }
 
-export function Billing({ userId, refreshKey, onUpdated }: { userId: string; refreshKey: number; onUpdated: (data: BillingSummary) => void }) {
+export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
+  userId: string;
+  refreshKey: number;
+  summary: BillingSummary | null;
+  onAccessRefresh: () => void;
+}) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
@@ -65,22 +70,22 @@ export function Billing({ userId, refreshKey, onUpdated }: { userId: string; ref
   const storageKey = `kurikira:billing-attempt:${userId}`;
 
   const refresh = useCallback(async () => {
+    onAccessRefresh();
     const next = await billingApi.dashboard(page);
     setData(next);
-    onUpdated(next);
     setTransaction(current => current ?? next.openPayment ?? null);
-  }, [page, onUpdated]);
+  }, [page, onAccessRefresh]);
 
   useEffect(() => {
     let active = true;
     billingApi.dashboard(page).then(next => {
       if (!active) return;
       setError('');
-      setData(next); onUpdated(next);
+      setData(next);
       setTransaction(current => current ?? next.openPayment ?? null);
     }).catch(cause => { if (active) setError(errorMessage(cause)); });
     return () => { active = false; };
-  }, [page, refreshKey, onUpdated]);
+  }, [page, refreshKey]);
 
   const loadProviders = useCallback(() => {
     setProviderError('');
@@ -89,7 +94,8 @@ export function Billing({ userId, refreshKey, onUpdated }: { userId: string; ref
       setProviderError(errorMessage(cause));
     });
   }, []);
-  const available = data?.plan.available;
+  const access = summary ?? data;
+  const available = access?.plan.available;
   useEffect(() => { if (available) loadProviders(); }, [available, refreshKey, loadProviders]);
 
   const transactionId = transaction?.id;
@@ -165,7 +171,7 @@ export function Billing({ userId, refreshKey, onUpdated }: { userId: string; ref
       void refresh().catch(cause => setError(errorMessage(cause)));
     }}>Try again</button>}
   </section>;
-  const { plan, subscription } = data;
+  const { plan, subscription } = summary ?? data;
   const providers = providerInfo?.providers ?? [];
   const terms = [...new Set(providers.flatMap(provider =>
     Array.from({ length: provider.maxMonths - provider.minMonths + 1 }, (_, index) => provider.minMonths + index)
@@ -200,7 +206,7 @@ export function Billing({ userId, refreshKey, onUpdated }: { userId: string; ref
 
   return <>
     <div className="page-heading"><div><h1>Billing<span className="heading-dot">.</span></h1><p>Manage your subscription and Mobile Money payments.</p></div></div>
-    {subscription.status !== 'TRIAL' && <BillingBanner data={data} onOpen={scrollToPayment} />}
+    {subscription.status !== 'TRIAL' && <BillingBanner data={access} onOpen={scrollToPayment} />}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="billing-grid client-billing-grid">
       <section className="panel billing-panel client-billing-card" aria-labelledby="subscription-heading">
