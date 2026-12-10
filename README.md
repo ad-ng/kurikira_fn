@@ -44,11 +44,13 @@ Set the build artifact directory to `dist`. In **Hosting → Rewrites and redire
   { "source": "/data-deletion", "target": "/data-deletion/index.html", "status": "200", "condition": null },
   { "source": "/data-deletion/", "target": "/data-deletion/index.html", "status": "200", "condition": null },
   { "source": "/app", "target": "/index.html", "status": "200", "condition": null },
-  { "source": "/app/", "target": "/index.html", "status": "200", "condition": null }
+  { "source": "/app/", "target": "/index.html", "status": "200", "condition": null },
+  { "source": "/affiliates", "target": "/index.html", "status": "200", "condition": null },
+  { "source": "/affiliates/", "target": "/index.html", "status": "200", "condition": null }
 ]
 ```
 
-Use an internal `200` rewrite for `/app` so its path and OAuth query string stay in the browser URL. See the [Amplify Hosting rewrite documentation](https://docs.aws.amazon.com/amplify/hosting/userguide/redirects.html).
+Use internal `200` rewrites for `/app` and `/affiliates` so the path and OAuth or referral parameters stay in the browser URL. See the [Amplify Hosting rewrite documentation](https://docs.aws.amazon.com/amplify/hosting/userguide/redirects.html).
 
 ### S3 and CloudFront
 
@@ -75,6 +77,8 @@ function handler(event) {
       break;
     case '/app':
     case '/app/':
+    case '/affiliates':
+    case '/affiliates/':
       request.uri = '/index.html';
       break;
   }

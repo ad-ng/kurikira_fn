@@ -62,11 +62,18 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
                 <p className="truncate text-base font-bold">{name(account)}</p>
                 <div className="mt-1"><Badge variant={status.variant}>{status.label}</Badge></div>
               </div>
+              {status.on && Boolean(account.blockedCapabilities?.length) && (
+                <Button type="button" variant="secondary" size="sm" aria-label={`Reconnect ${name(account)}`} disabled={connectingId !== null} onClick={() => void connect(account)}>Reconnect</Button>
+              )}
+              {account.connectionStatus === 'reconnect_required' && (
+                <Button type="button" variant="secondary" size="sm" aria-label={`Disconnect ${name(account)}`} onClick={() => { setDialogError(''); setPending(account); }}>Disconnect</Button>
+              )}
               <label className="flex items-center gap-3 text-sm font-semibold text-muted">
                 <span aria-hidden="true">{status.on ? 'On' : 'Off'}</span>
                 {working ? <Spinner className="size-5" label="Opening Meta" /> : (
                   <Switch
                     checked={status.on}
+                    disabled={connectingId !== null}
                     aria-label={status.on ? `Disconnect ${name(account)}` : `Connect ${name(account)}`}
                     onCheckedChange={next => { if (next) void connect(account); else { setDialogError(''); setPending(account); } }}
                   />

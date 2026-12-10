@@ -79,7 +79,7 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
     const account = accounts.find((item) => item.id === accountId);
     return account?.username ? `@${account.username}` : accountId;
   };
-  async function connect() { try { const { url } = await instagramApi.connectUrl(); window.location.assign(url); } catch (cause) { setConnectError(cause instanceof Error ? cause.message : 'Could not start Instagram connection'); } }
+  async function connect() { setConnectError(''); try { const { url } = await instagramApi.connectUrl(); window.location.assign(url); } catch (cause) { setConnectError(cause instanceof Error ? cause.message : 'Could not start Instagram connection'); } }
   return <>
     {isDetail && <button className="subtle-button campaign-back" onClick={backToList}><ArrowLeft size={16} /> Back to campaigns</button>}
     <div className="page-heading">
@@ -88,7 +88,10 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
         <p>{current ? `Instagram account ${accountLabel(current.accountId)} · Created ${formatDate(current.createdAt, false)}` : 'Choose a campaign to view and manage its settings.'}</p>
       </div>
       {current && !route.creating && <button className="campaign-status-button" onClick={() => onNavigate({ view: 'analytics', campaignId: current.id })}><BarChart3 size={17} />View analytics</button>}
-      {!isDetail && <div className="campaign-heading-actions">{accounts.length === 0 && <button className="subtle-button" onClick={() => void connect()}><InstagramMark size={20} /> Connect Instagram</button>}{connectedAccounts.length > 0 && !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}</div>}
+      {!isDetail && <div className="campaign-heading-actions">
+        <button className="subtle-button" aria-label="Connect Instagram" onClick={() => void connect()}><InstagramMark size={20} /> Connect Instagram</button>
+        {campaigns.length > 0 && connectedAccounts.length > 0 && !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}
+      </div>}
     </div>
     {connectError && <div className="form-error">{connectError}</div>}
     {statusNotice && <div className="form-success" role="status">{statusNotice}</div>}
@@ -123,7 +126,7 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
           <ArrowRight size={19} className="campaign-list-arrow" />
         </a><div className="campaign-list-action"><CampaignActions campaign={campaign} resumeRestricted={billingRestricted} onSaved={onSaved} onDeleted={() => { }} onNotice={setStatusNotice} /></div></li>)}</ul>}
         <Pagination page={pagedCampaigns.page} pageCount={pagedCampaigns.pageCount} total={pagedCampaigns.total} pageSize={pagedCampaigns.pageSize} noun="campaigns" onPage={pagedCampaigns.setPage} />
-      </section> : <div className="panel empty-state"><div className="empty-icon"><Settings2 size={25} /></div><strong>{accounts.length ? 'No campaigns yet' : 'Connect your Instagram account'}</strong><p>{accounts.length ? 'Create your first campaign to turn Reel comments into private replies.' : 'Connect your professional account, then choose a Reel for your first campaign.'}</p>{accounts.length ? !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button> : !needsAccountId && <button className="primary-button" onClick={() => void connect()}>Connect Instagram</button>}</div>}
+      </section> : <div className="panel empty-state"><div className="empty-icon"><Settings2 size={25} /></div><strong>{connectedAccounts.length ? 'No campaigns yet' : 'Connect your Instagram account'}</strong><p>{connectedAccounts.length ? 'Create your first campaign to turn Reel comments into private replies.' : 'Connect your professional account, then choose a Reel for your first campaign.'}</p>{connectedAccounts.length > 0 && !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}</div>}
     {route.creating && (billingRestricted
       ? <section className="panel billing-panel"><p>Subscription access is required to create a campaign.</p><button className="primary-button" onClick={() => onNavigate({ view: 'billing' })}>Open billing</button></section>
       : connectedAccounts.length > 0

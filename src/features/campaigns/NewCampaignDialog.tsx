@@ -51,7 +51,9 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
-      <DialogContent size="lg" onEscapeKeyDown={event => { if (document.querySelector('.reel-dialog')) event.preventDefault(); }} onPointerDownOutside={event => { if (document.querySelector('.reel-dialog')) event.preventDefault(); }}>
+      <DialogContent size="lg" onEscapeKeyDown={event => {
+        if (document.querySelector('.reel-dialog')) event.preventDefault();
+      }}>
         <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader>
             <DialogTitle>New campaign</DialogTitle>

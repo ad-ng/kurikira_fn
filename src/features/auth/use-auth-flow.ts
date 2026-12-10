@@ -15,7 +15,13 @@ function savedAuth(): PendingAuth | null {
 export function useAuthFlow(onLogin: () => void) {
   const [pending, setPending] = useState<PendingAuth | null>(savedAuth);
   const [email, setEmail] = useState(() => savedAuth()?.email || '');
-  const [step, setStep] = useState<AuthStep>(() => savedAuth()?.step || 'login');
+  const [entry] = useState(() => {
+    const query = new URLSearchParams(window.location.search);
+    const code = query.get('ref') ?? '';
+    const referralCode = /^[a-f0-9]{24}$/i.test(code) ? code : undefined;
+    return { referralCode, signUp: Boolean(referralCode) || query.get('signup') === '1' };
+  });
+  const [step, setStep] = useState<AuthStep>(() => savedAuth()?.step || (entry.signUp ? 'register' : 'login'));
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [code, setCode] = useState('');
@@ -50,7 +56,7 @@ export function useAuthFlow(onLogin: () => void) {
     if (newPassword && password !== confirmation) { setError('Passwords do not match.'); return; }
     setBusy(true); setError(''); setNotice('');
     try {
-      if (step === 'register') acceptChallenge(await authApi.register(email, password), 'verify');
+      if (step === 'register') acceptChallenge(await authApi.register(email, password, entry.referralCode), 'verify');
       else if (step === 'forgot') acceptChallenge(await authApi.forgotPassword(email), 'reset');
       else if (step === 'verify' && pending) { await authApi.verifyEmail(email, pending.verificationId, code); setPending(null); onLogin(); }
       else if (step === 'reset' && pending) {

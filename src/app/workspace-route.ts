@@ -8,7 +8,9 @@ export type View =
   | "profile"
   | "notifications"
   | "billing"
-  | "admin-billing";
+  | "admin-billing"
+  | "affiliates"
+  | "admin-affiliates";
 export type WorkspaceRoute = {
   view: View;
   campaignId?: string;
@@ -29,7 +31,9 @@ export function readWorkspaceRoute(): WorkspaceRoute {
       view === "profile" ||
       view === "notifications" ||
       view === "billing" ||
-      view === "admin-billing"
+      view === "admin-billing" ||
+      view === "affiliates" ||
+      view === "admin-affiliates"
         ? view
         : "overview",
     campaignId: query.get("campaign") || undefined,

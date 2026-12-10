@@ -13,11 +13,16 @@ export const NAV_LINKS = [
   { href: '#pricing', label: 'Pricing' },
   { href: '#faq', label: 'FAQ' },
   { href: '#contact', label: 'Support' },
+  { href: '/affiliates', label: 'Affiliates' },
 ] as const;
 
 const ease = [0.2, 0.8, 0.2, 1] as const;
 
-export function FloatingNav({ session }: { session: SessionState }) {
+export function FloatingNav({ session, home = true }: { session: SessionState; home?: boolean }) {
+  const links = NAV_LINKS.map(link => ({
+    ...link,
+    href: !home && link.href.startsWith('#') ? `/${link.href}` : link.href,
+  }));
   const [hovered, setHovered] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -29,7 +34,7 @@ export function FloatingNav({ session }: { session: SessionState }) {
           </a>
 
           <nav aria-label="Site navigation" className="hidden items-center lg:flex" onMouseLeave={() => setHovered(null)}>
-            {NAV_LINKS.map(({ href, label }) => (
+            {links.map(({ href, label }) => (
               <a
                 key={href}
                 href={href}
@@ -82,7 +87,7 @@ export function FloatingNav({ session }: { session: SessionState }) {
                         </div>
                         <SheetDescription className="sr-only">Site navigation and theme settings</SheetDescription>
                         <nav aria-label="Mobile navigation" className="flex flex-col">
-                          {NAV_LINKS.map(({ href, label }, i) => (
+                          {links.map(({ href, label }, i) => (
                             <SheetClose asChild key={href}>
                               <motion.a
                                 href={href}

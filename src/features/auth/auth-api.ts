@@ -22,10 +22,10 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
-  register: (email: string, password: string) =>
+  register: (email: string, password: string, referralCode?: string) =>
     request<EmailChallenge>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, referralCode }),
     }),
   verifyEmail: (email: string, verificationId: string, code: string) =>
     request<{ authenticated: true; user: User }>("/auth/verify-email", {

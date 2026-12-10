@@ -69,6 +69,7 @@ type Tone = 'info' | 'warning' | 'danger' | 'success' | 'neutral';
 const kinds: Record<string, { label: string; icon: LucideIcon; tone: Tone; action: string }> = {
   NEW_LEAD: { label: 'New lead', icon: UsersRound, tone: 'success', action: 'View lead' },
   DELIVERY_FAILED: { label: 'Delivery issue', icon: CircleAlert, tone: 'danger', action: 'Review' },
+  AFFILIATE_COMMISSION_EARNED: { label: 'Affiliate commission', icon: Check, tone: 'success', action: 'View referrals' },
   ACCOUNT_ACCESS_CHANGED: { label: 'Account access', icon: ShieldCheck, tone: 'warning', action: 'View billing' },
   CONNECTION_ATTENTION: { label: 'Connection', icon: InstagramIcon, tone: 'warning', action: 'Reconnect' },
   CAMPAIGN_SUMMARY: { label: 'Weekly summary', icon: BellRing, tone: 'info', action: 'View summary' },
