@@ -11,7 +11,7 @@ const FALLBACK = {
   amount: 4000,
   currency: 'RWF',
   durationDays: 30,
-  trialDays: 14,
+  trialDays: 5,
   features: ['Instagram automation', 'Customer qualification', 'Lead management', 'Campaign analytics'],
 };
 
