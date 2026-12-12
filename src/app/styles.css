@@ -1348,12 +1348,10 @@ tbody tr:last-child td {
 .input-icon>svg {
     position: absolute;
     left: 13px;
-    top: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
     color: var(--w-faint)
-}
-
-.input-icon input {
-    padding-left: 40px
 }
 
 .field input,

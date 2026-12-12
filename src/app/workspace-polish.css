@@ -20,6 +20,10 @@
   border-radius: 12px;
 }
 
+.ws .field .input-icon > input[type='url'] {
+  padding-left: 40px;
+}
+
 .ws .field textarea {
   padding: 14px 16px;
   font-size: 16px;
