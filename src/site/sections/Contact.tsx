@@ -28,7 +28,7 @@ export function Contact() {
     { href: WHATSAPP_URL, title: 'WhatsApp', detail: 'Message us directly', external: true },
     { href: COMPANY_URL, title: 'NGOGA Digitals', detail: 'The team behind Kurikira', external: true },
   ];
-  const checklist = ['The Instagram account involved', 'The campaign keyword and Reel', 'What you expected, and what happened instead'];
+  const checklist = ['The Instagram account involved', 'The campaign keyword and post', 'What you expected, and what happened instead'];
 
   return (
     <Section id="contact" labelledBy="contact-title" className="border-t border-border bg-surface">

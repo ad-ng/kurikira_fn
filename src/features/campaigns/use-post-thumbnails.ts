@@ -1,24 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import { instagramApi, type Account, type Reel } from '../instagram/instagram-api';
+import { instagramApi, type Account, type InstagramPost, type InstagramPostThumbnail } from '../instagram/instagram-api';
 import type { Campaign } from './campaigns-api';
 
 const TTL = 5 * 60_000;
 const MAX_PAGES = 6;
-type Entry = { loadedAt: number; reels: Map<string, Reel>; tried: Set<string>; promise: Promise<void> | null };
+type Entry = { loadedAt: number; posts: Map<string, InstagramPost>; tried: Set<string>; promise: Promise<void> | null };
 const cache = new Map<string, Entry>();
 
 async function fill(accountId: string, entry: Entry, wanted: Set<string>) {
   let after: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await instagramApi.reelPage(accountId, after ? { after } : {});
-    for (const reel of result.items) entry.reels.set(reel.id, reel);
-    if (!result.nextCursor || [...wanted].every(id => entry.reels.has(id))) break;
+    const result = await instagramApi.postPage(accountId, after ? { after } : {});
+    for (const post of result.items) entry.posts.set(post.id, post);
+    if (!result.nextCursor || [...wanted].every(id => entry.posts.has(id))) break;
     after = result.nextCursor;
   }
   for (const id of wanted) entry.tried.add(id);
 }
 
-export function useReelThumbnails(campaigns: Campaign[], accounts: Account[]) {
+export function usePostThumbnails(campaigns: Campaign[], accounts: Account[]) {
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState(false);
   const missingKey = campaigns.filter(c => !c.mediaPreview?.thumbnailUrl).map(c => `${c.accountId}:${c.mediaId}`).sort().join('|');
@@ -37,8 +37,8 @@ export function useReelThumbnails(campaigns: Campaign[], accounts: Account[]) {
     for (const [accountId, wanted] of wantedByAccount) {
       let entry = cache.get(accountId);
       if (entry && Date.now() - entry.loadedAt > TTL) { cache.delete(accountId); entry = undefined; }
-      if (entry && [...wanted].every(id => entry!.reels.has(id) || entry!.tried.has(id))) continue;
-      if (!entry) { entry = { loadedAt: Date.now(), reels: new Map(), tried: new Set(), promise: null }; cache.set(accountId, entry); }
+      if (entry && [...wanted].every(id => entry!.posts.has(id) || entry!.tried.has(id))) continue;
+      if (!entry) { entry = { loadedAt: Date.now(), posts: new Map(), tried: new Set(), promise: null }; cache.set(accountId, entry); }
       const current = entry;
       current.promise = (current.promise ?? Promise.resolve()).then(() => fill(accountId, current, wanted)).catch(() => { cache.delete(accountId); });
       jobs.push(current.promise);
@@ -50,9 +50,9 @@ export function useReelThumbnails(campaigns: Campaign[], accounts: Account[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey, usable]);
 
-  const resolve = useMemo(() => (campaign: Campaign): Pick<Reel, 'thumbnailUrl'> | undefined => {
+  const resolve = useMemo(() => (campaign: Campaign): InstagramPostThumbnail | undefined => {
     if (campaign.mediaPreview?.thumbnailUrl) return campaign.mediaPreview;
-    return cache.get(campaign.accountId)?.reels.get(campaign.mediaId);
+    return cache.get(campaign.accountId)?.posts.get(campaign.mediaId) ?? campaign.mediaPreview ?? undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
   return { resolve, pending };

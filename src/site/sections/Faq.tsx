@@ -4,8 +4,8 @@ import { Reveal } from '../../components/motion/Reveal';
 
 const faqs = [
   ['Which Instagram account do I need?', 'An Instagram professional account that can be connected through Meta. You authorize the connection in Meta’s own flow.'],
-  ['Does every comment get a reply?', 'No. Only comments containing your keyword as a whole word on your selected Reel match. Delivery also depends on Meta’s platform rules and availability.'],
-  ['Can I edit or pause a campaign?', 'Yes. Change the Reel, keyword, message, or link in your workspace, or pause the campaign whenever you need to.'],
+  ['Does every comment get a reply?', 'No. Only comments containing your keyword as a whole word on your selected post match. Delivery also depends on Meta’s platform rules and availability.'],
+  ['Can I edit or pause a campaign?', 'Yes. Change the post, keyword, message, or link in your workspace, or pause the campaign whenever you need to.'],
   ['What happens if a reply is not delivered?', 'Review your workspace’s delivery activity for rejected or uncertain sends. Contact support if you need help understanding a result.'],
 ] as const;
 

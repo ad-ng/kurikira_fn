@@ -9,11 +9,11 @@ const steps = [
   {
     n: '01',
     title: 'Connect Instagram',
-    body: 'Authorize your professional account through Meta, then choose a Reel from your account.',
+    body: 'Authorize your professional account through Meta, then choose a post from your account.',
     visual: (
       <div className="space-y-2">
         <div className={`${mono} flex items-center justify-between`}><span>Instagram professional account</span><Badge variant="success">Connected</Badge></div>
-        <div className={`${mono} text-inverse-muted`}>Choose a Reel → handwoven-bag.mp4</div>
+        <div className={`${mono} text-inverse-muted`}>Choose a post → handwoven-bag.mp4</div>
       </div>
     ),
   },
@@ -45,7 +45,7 @@ const steps = [
 export function Workflow() {
   return (
     <Section id="how" labelledBy="how-title" className="bg-inverse text-inverse-fg">
-      <SectionHeading id="how-title" eyebrow="How it works" title={<>Your Reel.<br />Your reply.</>} lead="Set up the handoff once. Give each matching comment a clear next step." className="[&_p:last-child]:text-inverse-muted [&_p:first-child]:text-primary" />
+      <SectionHeading id="how-title" eyebrow="How it works" title={<>Your post.<br />Your reply.</>} lead="Set up the handoff once. Give each matching comment a clear next step." className="[&_p:last-child]:text-inverse-muted [&_p:first-child]:text-primary" />
       <Stagger as="ol" gap={0.14} className="mt-12 grid gap-4 lg:grid-cols-3">
         {steps.map(step => (
           <RevealItem as="li" key={step.n}>

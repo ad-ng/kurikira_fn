@@ -7,7 +7,7 @@ type Step = { icon: LucideIcon; title: string; body: string; stat: string };
 export function JourneyCard({ overview, recentComments }: { overview: Overview; recentComments: number }) {
   const recorded = overview.accepted + overview.rejected + overview.needsReview + overview.pending;
   const steps: Step[] = [
-    { icon: MessageCircle, title: 'Someone comments', body: 'We listen for your keyword on the selected Reel.', stat: `${recentComments.toLocaleString()} recent` },
+    { icon: MessageCircle, title: 'Someone comments', body: 'We listen for your keyword on the selected post.', stat: `${recentComments.toLocaleString()} recent` },
     { icon: Send, title: 'A private reply goes out', body: 'Your opening message lands in their Instagram inbox.', stat: `${overview.accepted.toLocaleString()} delivered` },
     { icon: CircleCheck, title: 'Every result is recorded', body: 'Follow accepted, rejected, and uncertain sends.', stat: `${recorded.toLocaleString()} tracked` },
   ];

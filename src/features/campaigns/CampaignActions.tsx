@@ -78,10 +78,10 @@ export function CampaignActions({ campaign, disabled = false, resumeRestricted =
         </DialogHeader>
         <DialogBody className="grid gap-4">
           <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-raised/70 p-4">
-            <div className="min-w-0"><p className="truncate text-lg font-extrabold tracking-tight">{campaign.keyword}</p><p className="truncate text-sm text-muted">Reel {campaign.mediaId}</p></div>
+            <div className="min-w-0"><p className="truncate text-lg font-extrabold tracking-tight">{campaign.keyword}</p><p className="truncate text-sm text-muted">Post {campaign.mediaId}</p></div>
             <Badge variant={campaign.active ? 'success' : 'neutral'}>{campaign.active ? 'Active' : 'Paused'}</Badge>
           </div>
-          {deleting && <p className="text-sm leading-relaxed text-muted">Shared leads stay with their remaining campaigns. Your Reel stays on Instagram.</p>}
+          {deleting && <p className="text-sm leading-relaxed text-muted">Shared leads stay with their remaining campaigns. Your post stays on Instagram.</p>}
           {error && <div role="alert" className="rounded-xl border border-danger bg-danger-surface px-4 py-3 text-sm font-semibold text-danger">{error}</div>}
         </DialogBody>
         <DialogFooter>

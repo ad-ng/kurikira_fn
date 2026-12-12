@@ -5,8 +5,8 @@ import { Button } from '../../components/ui/button';
 import { Skeleton } from '../../components/ui/skeleton';
 import { workspaceUrl, type WorkspaceRoute } from '../../app/workspace-route';
 import { formatDate } from '../../shared/format-date';
-import type { Reel } from '../instagram/instagram-api';
-import { ReelImage } from '../instagram/ReelPicker';
+import type { InstagramPostThumbnail } from '../instagram/instagram-api';
+import { PostImage } from '../instagram/PostPicker';
 import { CampaignActions } from './CampaignActions';
 import type { Campaign } from './campaigns-api';
 
@@ -14,7 +14,7 @@ const plainClick = (event: React.MouseEvent) => event.button === 0 && !event.met
 
 export function CampaignCards({ campaigns, thumbnail, loadingThumbnails, accountLabel, billingRestricted, onNavigate, onSaved, onNotice }: {
   campaigns: Campaign[];
-  thumbnail: (campaign: Campaign) => Pick<Reel, 'thumbnailUrl'> | undefined;
+  thumbnail: (campaign: Campaign) => InstagramPostThumbnail | undefined;
   loadingThumbnails: boolean;
   accountLabel: (accountId: string) => string;
   billingRestricted: boolean;
@@ -26,15 +26,15 @@ export function CampaignCards({ campaigns, thumbnail, loadingThumbnails, account
     <ul className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-3">
       {campaigns.map(campaign => {
         const href = workspaceUrl({ view: 'campaigns', campaignId: campaign.id });
-        const reel = thumbnail(campaign);
-        const resolving = loadingThumbnails && !reel?.thumbnailUrl;
+        const preview = thumbnail(campaign);
+        const resolving = loadingThumbnails && !preview?.thumbnailUrl;
         return (
           <li key={campaign.id} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-foreground/40 focus-within:border-foreground/40">
             <a href={href} aria-label={`Open campaign ${campaign.keyword}`} onClick={event => { if (!plainClick(event)) return; event.preventDefault(); onNavigate({ view: 'campaigns', campaignId: campaign.id }); }} className="flex flex-1 flex-col text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
               <div className="relative">
                 {resolving
                   ? <Skeleton className="aspect-video w-full rounded-none" />
-                  : <ReelImage reel={reel} alt={`Reel preview for ${campaign.keyword}`} className="grid aspect-video w-full place-items-center overflow-hidden bg-raised text-muted [&>img]:size-full [&>img]:object-cover [&>img]:object-top [&>img]:transition-transform [&>img]:duration-300 group-hover:[&>img]:scale-[1.03] motion-reduce:[&>img]:transition-none" />}
+                  : <PostImage post={preview} alt={`Post preview for ${campaign.keyword}`} className="grid aspect-video w-full place-items-center overflow-hidden bg-raised text-muted [&>img]:size-full [&>img]:object-cover [&>img]:object-top [&>img]:transition-transform [&>img]:duration-300 group-hover:[&>img]:scale-[1.03] motion-reduce:[&>img]:transition-none" />}
                 <Badge variant={campaign.active ? 'success' : 'neutral'} className="absolute left-3 top-3 bg-surface">{campaign.active ? 'Active' : 'Paused'}</Badge>
               </div>
               <div className="grid gap-2 p-5 pb-4">

@@ -7,8 +7,8 @@ import { Reveal, Stagger, RevealItem } from '../../components/motion/Reveal';
 import { cn } from '../../lib/utils';
 
 const controls = [
-  ['Choose exactly which Reel and keyword to use.', 'Only comments with your keyword as a whole word, on your selected Reel, can match.'],
-  ['Edit your message or pause your campaign.', 'Change the Reel, keyword, message or link at any time.'],
+  ['Choose exactly which post and keyword to use.', 'Only comments with your keyword as a whole word, on your selected post, can match.'],
+  ['Edit your message or pause your campaign.', 'Change the post, keyword, message or link at any time.'],
   ['Review delivered, rejected, and uncertain sends.', 'Delivery depends on Meta’s rules; your activity view shows each result.'],
 ] as const;
 
@@ -50,7 +50,7 @@ function CampaignPanel() {
             transition={{ duration: 0.18 }}
             className="leading-relaxed text-muted"
           >
-            {active ? 'Matching comments on this Reel are sent a private reply request.' : 'Comments are left alone until you resume. Nothing is sent while paused.'}
+            {active ? 'Matching comments on this post are sent a private reply request.' : 'Comments are left alone until you resume. Nothing is sent while paused.'}
           </motion.p>
         </AnimatePresence>
       </div>

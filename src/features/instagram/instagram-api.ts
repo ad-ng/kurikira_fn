@@ -9,7 +9,10 @@ export type Account = {
   blockedCapabilities?: string[];
 };
 
-export type Reel = {
+export type InstagramPostKind = "reel" | "photo" | "carousel";
+
+export type InstagramPost = {
+  kind: InstagramPostKind;
   id: string;
   caption: string | null;
   permalink: string | null;
@@ -17,8 +20,13 @@ export type Reel = {
   timestamp: string | null;
 };
 
-export type ReelPage = {
-  items: Reel[];
+export type InstagramPostThumbnail = {
+  thumbnailUrl: string | null;
+  kind?: InstagramPostKind;
+};
+
+export type InstagramPostPage = {
+  items: InstagramPost[];
   nextCursor: string | null;
   complete: boolean;
   refreshing?: boolean;
@@ -34,27 +42,17 @@ export const instagramApi = {
       method: "POST",
       body: JSON.stringify({ accountId }),
     }),
-  reels: (accountId: string, refresh = false) =>
-    request<Reel[]>(
-      `/api/accounts/${encodeURIComponent(accountId)}/reels${refresh ? "?refresh=1" : ""}`,
-    ),
-  reelPage: (
+  postPage: (
     accountId: string,
     options: { refresh?: boolean; after?: string } = {},
-  ) =>
-    request<ReelPage | Reel[]>(
-      `/api/accounts/${encodeURIComponent(accountId)}/reels?${new URLSearchParams(
-        {
-          page: "1",
-          ...(options.refresh ? { refresh: "1" } : {}),
-          ...(options.after ? { after: options.after } : {}),
-        },
-      )}`,
-    ).then((result) =>
-      Array.isArray(result)
-        ? ({ items: result, nextCursor: null, complete: true } as ReelPage)
-        : result,
-    ),
+  ) => {
+    const query = new URLSearchParams();
+    if (options.refresh) query.set("refresh", "1");
+    if (options.after) query.set("after", options.after);
+    return request<InstagramPostPage>(
+      `/api/accounts/${encodeURIComponent(accountId)}/posts${query.size ? `?${query}` : ""}`,
+    );
+  },
   disconnectInstagram: (accountId: string) =>
     request<{ disconnected: boolean; cancelled: number }>(
       `/api/accounts/${encodeURIComponent(accountId)}/connection`,

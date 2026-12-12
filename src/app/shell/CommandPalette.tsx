@@ -64,7 +64,7 @@ export function CommandPalette({ open, onOpenChange, user, campaigns, onView, on
                   <Command.Group heading="Campaigns" className={groupClass}>
                     {campaigns.map(item => (
                       <Command.Item key={item.id} value={`campaign ${item.keyword} ${item.mediaId} ${item.replyText}`} onSelect={run(() => onNavigate({ view: 'campaigns', campaignId: item.id }))} className={itemClass}>
-                        <span className="min-w-0 truncate">{item.keyword}<span className="ml-2 font-normal text-muted">Reel {item.mediaId}</span></span>
+                        <span className="min-w-0 truncate">{item.keyword}<span className="ml-2 font-normal text-muted">Post {item.mediaId}</span></span>
                         <span className="text-sm font-normal text-muted">{item.active ? 'Active' : 'Paused'}</span>
                       </Command.Item>
                     ))}

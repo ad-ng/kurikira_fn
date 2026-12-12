@@ -9,7 +9,7 @@ import { Spinner } from '../../components/ui/spinner';
 import { Switch } from '../../components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import type { Account } from '../instagram/instagram-api';
-import { ReelPicker } from '../instagram/ReelPicker';
+import { PostPicker } from '../instagram/PostPicker';
 import type { QualificationFlow } from '../qualification/qualification-api';
 import { QuestionFlowBuilder } from '../qualification/QuestionFlowBuilder';
 import { campaignsApi, type Campaign } from './campaigns-api';
@@ -30,7 +30,7 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const missing = [!mediaId && 'a Reel', !keyword.trim() && 'a keyword', !replyText.trim() && 'a reply message'].filter(Boolean) as string[];
+  const missing = [!mediaId && 'a post', !keyword.trim() && 'a keyword', !replyText.trim() && 'a reply message'].filter(Boolean) as string[];
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -57,7 +57,7 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
         <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader>
             <DialogTitle>New campaign</DialogTitle>
-            <DialogDescription>Choose the Reel, the keyword to listen for, and the private reply people receive.</DialogDescription>
+            <DialogDescription>Choose the post, the keyword to listen for, and the private reply people receive.</DialogDescription>
             <DialogCloseButton />
           </DialogHeader>
 
@@ -82,7 +82,7 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
                     <SelectContent>{accounts.map(account => <SelectItem key={account.id} value={account.id}>@{account.username || account.id}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="campaign-form"><div className="form-grid"><ReelPicker id="new-reel" label="Reel" accountId={accountId} value={mediaId} onChange={setMediaId} /></div></div>
+                <div className="campaign-form"><div className="form-grid"><PostPicker id="new-post" label="Instagram post" accountId={accountId} value={mediaId} onChange={setMediaId} /></div></div>
                 <div className="grid gap-2">
                   <Label htmlFor="new-keyword">Keyword</Label>
                   <Input id="new-keyword" value={keyword} onChange={event => setKeyword(event.target.value)} required />
@@ -124,7 +124,7 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
 
           <DialogFooter className="items-center sm:justify-between">
             <p role={error ? 'alert' : undefined} className={error ? 'text-sm font-semibold text-danger' : 'text-sm text-muted'}>
-              {error || (missing.length ? `Still needed: ${missing.join(', ')}` : mediaId ? `Selected Reel ID ${mediaId}` : '')}
+              {error || (missing.length ? `Still needed: ${missing.join(', ')}` : mediaId ? `Selected post ID ${mediaId}` : '')}
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>

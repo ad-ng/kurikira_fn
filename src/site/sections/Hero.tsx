@@ -11,7 +11,7 @@ export function Hero({ trialDays, signedIn = false }: { trialDays?: number; sign
             They comment.<br /><span className="text-accent">You connect.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
-            Send a private Instagram reply with your link when someone comments your keyword on a Reel.
+            Send a private Instagram reply with your link when someone comments your keyword on a Reel, photo, or carousel.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
             <Button asChild size="lg"><a href="/app">{trial ? `Start your ${trialDays}-day free trial` : 'Open workspace'}</a></Button>

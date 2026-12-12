@@ -1,12 +1,12 @@
 import { request } from "../../shared/http";
-import type { Reel } from "../instagram/instagram-api";
+import type { InstagramPost, InstagramPostThumbnail } from "../instagram/instagram-api";
 import type { QualificationFlow } from "../qualification/qualification-api";
 
 export type Campaign = {
   id: string;
   accountId: string;
   mediaId: string;
-  mediaPreview?: Pick<Reel, "id" | "thumbnailUrl" | "timestamp"> | null;
+  mediaPreview?: (Pick<InstagramPost, "id" | "timestamp"> & InstagramPostThumbnail) | null;
   keyword: string;
   replyText: string;
   publicReplyText: string | null;
