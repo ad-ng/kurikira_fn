@@ -17,6 +17,12 @@ export type QualificationFlow = {
 
 export const defaultStartButtonLabel = "Get started";
 
+export type PreviewButtonFormat = {
+  attachedButtonsAvailable: boolean;
+  maxButtons: number;
+  maxTextBytes: number;
+};
+
 export type QualificationSession = {
   id: string;
   campaignKeyword: string;
@@ -38,6 +44,7 @@ export type QualificationSession = {
 };
 
 export const qualificationApi = {
+  previewButtonFormat: () => request<PreviewButtonFormat>("/api/instagram/preview-button-format"),
   messagingStatus: (accountId: string) =>
     request<{ enabled: boolean; lastReplyAt: string | null }>(
       `/api/accounts/${encodeURIComponent(accountId)}/messaging`,

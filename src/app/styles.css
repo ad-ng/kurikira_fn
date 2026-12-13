@@ -4373,7 +4373,7 @@ select {
     border-radius: 20px;
 }
 
-.campaign-message-preview-phone :is(.dm-preview-header, .dm-preview-modes, .dm-preview-footer) {
+.campaign-message-preview-phone :is(.dm-preview-header, .dm-preview-modes, .dm-preview-format-note, .dm-preview-footer) {
     flex: none;
 }
 
@@ -4495,6 +4495,14 @@ select {
     font-weight: 700;
 }
 
+.dm-preview-format-note {
+    padding: 0 14px 10px;
+    background: var(--preview-panel);
+    color: var(--preview-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
 .dm-preview-heading strong {
     font-size: 15px;
 }
@@ -4613,8 +4621,19 @@ select {
 }
 
 .dm-preview-footer {
+    display: grid;
+    gap: 8px;
     padding: 10px 14px 14px;
     background: var(--preview-panel);
+}
+
+.dm-preview-footer .dm-preview-quick-replies {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+}
+
+.dm-preview-footer .dm-preview-quick-replies button {
+    flex: none;
 }
 
 .dm-preview-composer {
