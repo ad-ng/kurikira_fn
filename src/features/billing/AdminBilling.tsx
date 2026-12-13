@@ -12,7 +12,7 @@ import { Switch } from '../../components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import { accessLabels, dateTime, errorMessage, money, paymentLabels, unresolved } from './Billing';
-import { billingApi, type AdminOverview, type AdminPayment, type Page, type PaymentDetail, type Plan, type Workspace, type WorkspaceDetail } from './billing-api';
+import { billingApi, manualPaymentProvider, type AdminOverview, type AdminPayment, type Page, type PaymentDetail, type Plan, type Workspace, type WorkspaceDetail } from './billing-api';
 
 type Tab = 'overview' | 'workspaces' | 'payments' | 'plan';
 const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
@@ -156,6 +156,7 @@ function Workspaces({ refreshKey, onOpen }: { refreshKey: number; onOpen: (id: s
 }
 
 const accessActions = {
+  RECORD_MANUAL_PAYMENT: 'Grant paid subscription',
   GRANT: 'Grant complimentary access', EXTEND_GRANT: 'Extend a complimentary grant', SHORTEN_GRANT: 'Shorten a complimentary grant', REVOKE_GRANT: 'Revoke a complimentary grant',
   EXTEND_TRIAL: 'Extend current trial', SHORTEN_TRIAL: 'Shorten current trial', END_TRIAL: 'End trial now', ADDITIONAL_TRIAL: 'Grant an additional trial', SUSPEND: 'Suspend workspace access', RESTORE: 'Restore workspace eligibility'
 };
@@ -166,6 +167,8 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
   const [action, setAction] = useState<Action>('GRANT');
   const [duration, setDuration] = useState('14');
   const [trialDays, setTrialDays] = useState(14);
+  const [subscriptionMonths, setSubscriptionMonths] = useState('1');
+  const [paymentAmount, setPaymentAmount] = useState('');
   const [custom, setCustom] = useState('');
   const [grantId, setGrantId] = useState('');
   const [reason, setReason] = useState('');
@@ -176,6 +179,15 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
   const trial = workspace.subscription.trial;
   const trialEnd = trial ? Date.parse(trial.endsAt) : 0;
   const trialActive = trialEnd > now;
+  const manualPayment = action === 'RECORD_MANUAL_PAYMENT';
+  const plan = workspace.plan;
+  const months = Number(subscriptionMonths);
+  const amount = Number(paymentAmount);
+  const paymentFieldsValid = Boolean(plan) && Number.isSafeInteger(months) && months > 0
+    && Number.isInteger(amount) && amount > 0 && amount <= 2147483647;
+  const paidStart = Math.max(now, trialEnd, Date.parse(workspace.subscription.prepaidThrough ?? '') || 0);
+  const paidEnd = plan ? paidStart + months * plan.durationDays * 86400000 : NaN;
+  const paidDatesValid = Number.isFinite(new Date(paidEnd).getTime());
   const hasScheduledTrial = workspace.billingTrials.some(period => !period.cancelledAt && Date.parse(period.startsAt) > now);
   const grants = workspace.billingGrants.filter(item => !item.revokedAt && (!item.endsAt || Date.parse(item.endsAt) > now));
   const grant = grants.find(item => item.id === grantId);
@@ -194,16 +206,18 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
   const preview = endsAt ?? (indefinite || shortening ? null : validDate(baseline + days * 86400000));
   const latestEnd = action === 'SHORTEN_TRIAL' ? trialEnd : action === 'SHORTEN_GRANT' && grant?.endsAt ? Date.parse(grant.endsAt) : Infinity;
   const dateValid = !wantsDate || (endsAt !== null && Date.parse(endsAt) > (shortening ? now : baseline) && Date.parse(endsAt) < latestEnd);
-  const ready = confirm && !busy && reason.trim().length > 0 && (!wantsGrant || Boolean(grantId)) && dateValid;
+  const ready = confirm && !busy && reason.trim().length > 0 && (!wantsGrant || Boolean(grantId))
+    && dateValid && (!manualPayment || (paymentFieldsValid && paidDatesValid));
 
-  useEffect(() => { setConfirm(false); }, [action, duration, trialDays, custom, grantId, reason]);
+  useEffect(() => { setConfirm(false); }, [action, duration, trialDays, subscriptionMonths, paymentAmount, custom, grantId, reason, plan?.updatedAt]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!ready) return;
     setBusy(true); setError('');
     try {
-      await billingApi.changeAccess(workspace.id, { action, days, endsAt, indefinite, grantId, reason,
+      const details = manualPayment ? { months, amount, expectedPlanUpdatedAt: plan?.updatedAt } : { days, endsAt, indefinite, grantId };
+      await billingApi.changeAccess(workspace.id, { action, ...details, reason,
         confirmed: true, expectedState: workspace.revision });
       setReason(''); setConfirm(false); onSaved();
     } catch (cause) { setError(errorMessage(cause)); setConfirm(false); }
@@ -211,6 +225,7 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
   }
 
   const allowed = Object.entries(accessActions).filter(([value]) => {
+    if (value === 'RECORD_MANUAL_PAYMENT') return Boolean(plan);
     if (value === 'SUSPEND' || value === 'RESTORE') return workspace.subscription.suspended === (value === 'RESTORE');
     if (value === 'EXTEND_TRIAL' || value === 'SHORTEN_TRIAL') return trialActive;
     if (value === 'END_TRIAL') return trialActive || hasScheduledTrial;
@@ -222,6 +237,17 @@ function AccessForm({ workspace, onSaved }: { workspace: WorkspaceDetail; onSave
     <Field label="Action" id="access-action"><Select value={action} onValueChange={value => { setAction(value as Action); setGrantId(''); setCustom(''); setError(''); }}>
       <SelectTrigger id="access-action"><SelectValue /></SelectTrigger>
       <SelectContent>{allowed.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></Field>
+    {manualPayment && plan && <>
+      <Field label="Subscription months" id="access-months" hint={`Each billing month includes ${plan.durationDays} days of access.`}>
+        <Input id="access-months" type="number" required min={1} step={1} value={subscriptionMonths} onChange={event => setSubscriptionMonths(event.target.value)} />
+      </Field>
+      <Field label={`Manual payment received (${plan.currency})`} id="access-paid-amount">
+        <Input id="access-paid-amount" type="number" required min={1} max={2147483647} step={1} value={paymentAmount} onChange={event => setPaymentAmount(event.target.value)} />
+      </Field>
+      {months > 0 && Number.isInteger(months) && paidDatesValid && <p className="m-0 rounded-xl bg-raised px-4 py-3 text-sm">
+        Paid access {paidStart > now ? `starts ${dateTime(new Date(paidStart).toISOString())}` : 'starts when saved'} and ends {dateTime(new Date(paidEnd).toISOString())}.
+      </p>}
+    </>}
     {wantsGrant && <Field label="Complimentary grant" id="access-grant"><Select value={grantId} onValueChange={setGrantId}>
       <SelectTrigger id="access-grant"><SelectValue placeholder="Choose a grant" /></SelectTrigger>
       <SelectContent>{grants.filter(item => action !== 'EXTEND_GRANT' || item.endsAt).map(item =>
@@ -338,7 +364,7 @@ function Payments({ refreshKey, scopedWorkspace, onClearWorkspace, onOpen }: {
         <TableHead>Provider</TableHead><TableHead>Environment</TableHead><TableHead>Status</TableHead></TableRow></TableHeader><TableBody>{data.rows.map(payment => <TableRow key={payment.id}>
           <TableCell><Button variant="link" size="sm" className="h-auto font-mono text-[13px] font-bold" onClick={() => onOpen(payment.id)}>{payment.id}</Button></TableCell>
           <TableCell>{payment.client.name}</TableCell><TableCell className="whitespace-nowrap">{dateTime(payment.createdAt)}</TableCell>
-          <TableCell className="whitespace-nowrap font-semibold">{money(payment.amount, payment.currency)}</TableCell><TableCell>{payment.provider}</TableCell>
+          <TableCell className="whitespace-nowrap font-semibold">{money(payment.amount, payment.currency)}</TableCell><TableCell>{payment.provider === manualPaymentProvider ? 'Manual payment' : payment.provider}</TableCell>
           <TableCell><Badge variant={payment.environment === 'SANDBOX' ? 'warning' : 'neutral'}>{payment.environment}</Badge></TableCell>
           <TableCell><PaymentBadge status={payment.status} /></TableCell>
         </TableRow>)}</TableBody></Table></div>
@@ -371,7 +397,7 @@ function PaymentRecord({ id, refreshKey, onBack }: { id: string; refreshKey: num
         <dl className="m-0 grid gap-3 sm:grid-cols-2">
           <Detail label="Workspace">{data.client.name}</Detail>
           <Detail label="Amount and term">{money(data.amount, data.currency)} · {data.durationDays} days</Detail>
-          <Detail label="Provider">{data.provider} · {data.environment}</Detail>
+          <Detail label="Provider">{data.provider === manualPaymentProvider ? 'Manual payment' : data.provider} · {data.environment}</Detail>
           <Detail label="Created">{dateTime(data.createdAt)}</Detail>
           <Detail label="Verified">{dateTime(data.verifiedAt)}</Detail>
           <Detail label="Provider or reconciliation code">{data.failureCode ?? 'None'}</Detail>

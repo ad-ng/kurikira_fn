@@ -10,6 +10,7 @@ export type AccessStatus =
   | "NONE";
 export type PaymentStatus = "PENDING" | "COMPLETED" | "FAILED" | "UNCERTAIN";
 export type Environment = "PRODUCTION" | "SANDBOX";
+export const manualPaymentProvider = "MANUAL";
 type Period = {
   startsAt: string;
   endsAt: string;
@@ -115,6 +116,7 @@ export type WorkspaceDetail = Pick<
   Workspace,
   "id" | "name" | "createdAt" | "subscription"
 > & {
+  plan?: Pick<Plan, "currency" | "durationDays" | "updatedAt">;
   billingGrants: Grant[];
   billingTrials: (Period & { id: string; cancelledAt?: string | null })[];
   billingPeriods: Period[];

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { PageLoading } from '../../components/feedback/PageLoading';
 import { CalendarDays, CreditCard, Smartphone } from 'lucide-react';
 import { ApiError } from '../../shared/http';
-import { billingApi, type AccessStatus, type BillingSummary, type CheckoutQuote, type Dashboard, type Environment, type Payment, type PaymentStatus, type Provider } from './billing-api';
+import { billingApi, manualPaymentProvider, type AccessStatus, type BillingSummary, type CheckoutQuote, type Dashboard, type Environment, type Payment, type PaymentStatus, type Provider } from './billing-api';
 import './billing.css';
 
 export const accessLabels: Record<AccessStatus, string> = {
@@ -20,6 +20,7 @@ export const dateTime = (value?: string | null) => value ? new Intl.DateTimeForm
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Billing is temporarily unavailable.';
 export const unresolved = (payment?: Payment | null) => payment?.status === 'PENDING' || payment?.status === 'UNCERTAIN';
 const monthLabel = (months: number) => `${months} ${months === 1 ? 'month' : 'months'}`;
+const billingTerms = [1, 2, 3, 6, 12];
 const supportsTerm = (provider: Provider, months: number) => months >= provider.minMonths && months <= provider.maxMonths;
 const scrollToPayment = () => document.getElementById('mobile-money-payment')?.scrollIntoView({ block: 'start' });
 
@@ -173,9 +174,7 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
   </section>;
   const { plan, subscription } = summary ?? data;
   const providers = providerInfo?.providers ?? [];
-  const terms = [...new Set(providers.flatMap(provider =>
-    Array.from({ length: provider.maxMonths - provider.minMonths + 1 }, (_, index) => provider.minMonths + index)
-  ))].sort((a, b) => a - b);
+  const terms = billingTerms.filter(term => providers.some(provider => supportsTerm(provider, term)));
   const months = terms.includes(selectedMonths) ? selectedMonths : (terms[0] ?? 1);
   const termProviders = providers.filter(provider => supportsTerm(provider, months));
   const checkoutProvider = termProviders.find(provider => provider.id === selected);
@@ -257,7 +256,8 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
                   <h3>Review payment</h3>
                   <dl className="client-checkout-total">
                     <div><dt>Access purchased</dt><dd>{monthLabel(quote.months)} · {quote.expectedDurationDays} days</dd></div>
-                    <div><dt>Mobile Money</dt><dd>{providers.find(item => item.id === quote.provider)?.name ?? quote.provider} · •••• {quote.phone.replace(/\D/g, '').slice(-4)}</dd></div>
+                    <div><dt>Mobile Money provider</dt><dd>{providers.find(item => item.id === quote.provider)?.name ?? quote.provider}</dd></div>
+                    <div><dt>Mobile Money number</dt><dd className="client-checkout-phone">{quote.phone}</dd></div>
                     <div><dt>Total</dt><dd>{money(quote.expectedAmount, quote.expectedCurrency)}</dd></div>
                   </dl>
                   <p className="client-checkout-timing">{checkoutTiming}</p>
@@ -293,7 +293,7 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
         <th scope="col">Duration</th><th scope="col">Provider</th><th scope="col">Status</th><th scope="col">Reference</th></tr></thead><tbody>
           {data.payments.map(payment => <tr key={payment.id}><td>{dateTime(payment.createdAt)}</td><td>{money(payment.amount, payment.currency)}</td>
             <td>{payment.durationDays} days</td>
-            <td>{providerInfo?.providers.find(item => item.id === payment.provider)?.name ?? payment.provider}</td>
+            <td>{payment.provider === manualPaymentProvider ? 'Manual payment' : providerInfo?.providers.find(item => item.id === payment.provider)?.name ?? payment.provider}</td>
             <td>{paymentLabels[payment.status]}{payment.environment === 'SANDBOX' ? ' · Sandbox' : ''}</td>
             <td><button type="button" className="subtle-button billing-reference" disabled={busy} onClick={() => {
               setTransaction(payment); setQuote(null); setPollKey(0); scrollToPayment();

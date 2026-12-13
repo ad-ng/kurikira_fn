@@ -354,6 +354,10 @@
   background: var(--w-tint-blue);
 }
 
+.client-checkout-phone {
+  overflow-wrap: anywhere;
+}
+
 .client-checkout-total>div:last-child {
   padding-top: 9px;
   border-top: 1px solid var(--w-tint-coral);

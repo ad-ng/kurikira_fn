@@ -2521,7 +2521,14 @@ select {
     padding: 0
 }
 
-.campaign-list li+li {
+.campaign-list .campaign-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 12px;
+    padding: 12px var(--campaign-panel-inset);
+}
+
+.campaign-list-row + .campaign-list-row {
     border-top: 1px solid var(--w-border)
 }
 
