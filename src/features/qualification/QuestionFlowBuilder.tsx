@@ -138,7 +138,7 @@ export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId?
               {question.type === 'CHOICE' && <div className="field full">
                 <label htmlFor={`question-options-${question.id}`}>Options, one per line</label>
                 <textarea id={`question-options-${question.id}`} rows={3} value={question.options.join('\n')} required onChange={event => update(index, { options: event.target.value.split('\n') })} />
-                <small>Use 2 to 8 options, up to 40 characters each. Keep labels to 20 characters to fit on the buttons.</small>
+                <small>Use 2 to 8 options, up to 40 characters each. Up to 3 options can appear directly under the message. Short labels fit on the buttons, and labels over 20 characters use numbered buttons.</small>
                 <InstagramChoicePreview question={question} />
               </div>}
             </div>

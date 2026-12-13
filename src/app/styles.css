@@ -4390,6 +4390,7 @@ select {
     white-space: pre-wrap;
 }
 
+.dm-preview-buttons,
 .dm-preview-quick-replies {
     display: flex;
     flex-wrap: wrap;
@@ -4399,6 +4400,11 @@ select {
     padding: 0;
 }
 
+.dm-preview-buttons {
+    flex-direction: column;
+}
+
+.dm-preview-buttons li,
 .dm-preview-quick-replies li {
     border: 1px solid var(--w-border);
     border-radius: 999px;
@@ -4408,6 +4414,13 @@ select {
     font-size: 13px;
     font-weight: 700;
     overflow-wrap: anywhere;
+}
+
+.dm-preview-buttons li {
+    border-radius: 6px;
+    padding-block: 7px;
+    background: var(--w-raised);
+    text-align: center;
 }
 
 .lead-qualification-results {
