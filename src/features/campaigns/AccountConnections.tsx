@@ -63,18 +63,25 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
 
   return (
     <section className="panel campaign-list" aria-label="Instagram connections">
-      <div className="campaign-list-heading"><h2>Instagram connections</h2><span>{accounts.filter(account => statusOf(account).on).length} of {accounts.length} connected</span></div>
+      <div className="campaign-list-heading">
+        <div>
+          <h2>Instagram connections</h2>
+          <p className="m-0 mt-1 text-sm text-muted">{accounts.filter(account => statusOf(account).on).length} of {accounts.length} connected</p>
+        </div>
+        <Button type="button" variant="secondary" size="sm" aria-label="Connect Instagram" onClick={() => void onConnect()}>Connect account</Button>
+      </div>
       <ul className="divide-y divide-border">
         {accounts.map(account => {
           const status = statusOf(account);
           const working = connectingId === account.id;
           return (
-            <li key={account.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 sm:px-6">
+            <li key={account.id} className="campaign-panel-row grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4">
               <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-raised"><InstagramMark size={24} /></span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-bold">{name(account)}</p>
+              <div className="min-w-0">
+                <p className="m-0 truncate text-base font-bold" title={name(account)}>{name(account)}</p>
                 <div className="mt-1"><Badge variant={status.variant}>{status.label}</Badge></div>
               </div>
+              <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:col-span-1 sm:justify-end">
               {status.on && Boolean(account.blockedCapabilities?.length) && (
                 <Button type="button" variant="secondary" size="sm" aria-label={`Reconnect ${name(account)}`} disabled={connectingId !== null} onClick={() => void connect(account)}>Reconnect</Button>
               )}
@@ -84,8 +91,7 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
               {account.connectionStatus !== 'disconnected' && (
                 <Button type="button" variant="secondary" size="sm" aria-label={`Replace account ${name(account)}`} disabled={connectingId !== null} onClick={() => confirm(account, 'replace')}>Replace account</Button>
               )}
-              <label className="flex items-center gap-3 text-sm font-semibold text-muted">
-                <span aria-hidden="true">{status.on ? 'On' : 'Off'}</span>
+              <div className="ms-auto flex items-center">
                 {working ? <Spinner className="size-5" label="Opening Meta" /> : (
                   <Switch
                     checked={status.on}
@@ -94,7 +100,8 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
                     onCheckedChange={next => { if (next) void connect(account); else confirm(account, 'disconnect'); }}
                   />
                 )}
-              </label>
+              </div>
+              </div>
             </li>
           );
         })}

@@ -54,20 +54,17 @@ export function CampaignTemplates({ campaigns, accounts, billingRestricted, onCh
 
   return (
     <section className="panel campaign-list" aria-labelledby="campaign-templates-title">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-6">
-        <div>
-          <h2 className="m-0 text-lg font-extrabold tracking-tight" id="campaign-templates-title">Campaign templates</h2>
-          <p className="m-0 mt-1 text-sm text-muted">Save a reply and its keywords, then use them on one or more Instagram posts.</p>
-        </div>
+      <div className="campaign-list-heading">
+        <h2 id="campaign-templates-title">Saved templates</h2>
         <Button type="button" onClick={() => setDialog({ action: 'new' })}><Plus size={17} /> New template</Button>
       </div>
-      {notice && <p className="m-0 border-b border-border px-5 py-3 text-sm text-muted sm:px-6" role="status">{notice}</p>}
-      {loading ? <div className="flex items-center gap-2 px-6 py-8 text-sm text-muted"><Spinner className="size-4" /> Loading templates…</div>
-        : error ? <div className="flex flex-wrap items-center gap-3 px-6 py-8"><p role="alert" className="m-0 text-sm text-danger">{error}</p><Button type="button" size="sm" variant="secondary" onClick={() => void load()}>Retry</Button></div>
+      {notice && <p className="campaign-panel-row m-0 border-b border-border py-3 text-sm text-muted" role="status">{notice}</p>}
+      {loading ? <div className="campaign-panel-row flex items-center gap-2 py-8 text-sm text-muted"><Spinner className="size-4" /> Loading templates…</div>
+        : error ? <div className="campaign-panel-row flex flex-wrap items-center gap-3 py-8"><p role="alert" className="m-0 text-sm text-danger">{error}</p><Button type="button" size="sm" variant="secondary" onClick={() => void load()}>Retry</Button></div>
           : templates.length ? <ul className="m-0 list-none divide-y divide-border p-0">
             {templates.map(template => {
               const count = linked(template).length;
-              return <li key={template.id} className="grid min-w-0 gap-4 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6">
+              return <li key={template.id} className="campaign-panel-row grid min-w-0 gap-4 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <h3 className="m-0 break-words text-base font-extrabold">{template.name}</h3>

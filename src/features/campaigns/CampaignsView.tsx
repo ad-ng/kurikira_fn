@@ -84,10 +84,77 @@ function CampaignEditor({ campaign, onSaved, onDeleted, billingRestricted, onVie
       setSaving(false);
     }
   }
-  return <>{campaign.template && <div className="mb-4 flex justify-start">
-    <Button type="button" variant="secondary" size="sm" onClick={onViewTemplate}>From {campaign.template.name}</Button>
-  </div>}<form className="campaign-form" onSubmit={save}><div className="form-intro"><div><p className="section-kicker">CAMPAIGN SETTINGS</p><h2>Make every reply count.</h2><p>Choose the post, trigger keywords, and the reply people receive.</p></div><CampaignActions resumeRestricted={billingRestricted} campaign={campaign} disabled={saving} onSaved={onSaved} onDeleted={onDeleted} onNotice={setNotice} /></div><PostPicker id="media-id" label="Instagram post" accountId={campaign.accountId} value={draft.mediaId} onChange={(mediaId) => setDraft((current) => ({ ...current, mediaId }))} /><div className="form-grid"><div className="field full"><CampaignKeywordsField value={draft.keywordText} onChange={keywordText => setDraft(current => ({ ...current, keywordText }))} explainPriority /></div><div className="field full"><label htmlFor="reply-text">Private reply text</label><textarea id="reply-text" rows={4} value={draft.replyText} onChange={(event) => setDraft({ ...draft, replyText: event.target.value })} required /><small>{draft.qualificationFlow ? 'The first question is added to this message. An optional link is included in this opening reply.' : 'An optional link can be included in this opening reply.'}</small></div><div className="field full"><label htmlFor="demo-link">Link (optional)</label><div className="input-icon"><Link2 size={18} aria-hidden="true" /><input id="demo-link" type="url" value={draft.demoLink} onChange={(event) => setDraft({ ...draft, demoLink: event.target.value })} placeholder="https://example.com/demo" /></div><small>Leave blank when your campaign does not need a link.</small></div></div><div className="preview-box"><div className="preview-label"><span>MESSAGE PREVIEW</span><MessageCircle size={17} /></div><div className="preview-bubble">{draft.replyText || 'Your reply text'}{draft.demoLink.trim() && <> <span>{draft.demoLink.trim()}</span></>}{draft.qualificationFlow?.questions[0] && '\n\n' + questionText(draft.qualificationFlow.questions[0])}</div><p>This is the private message sent after a matching comment.</p></div><QuestionFlowBuilder accountId={campaign.accountId} value={draft.qualificationFlow} onChange={(qualificationFlow) => setDraft((current) => ({ ...current, qualificationFlow }))} /><PublicReplyField value={draft.publicReplyText} onChange={(publicReplyText) => setDraft((current) => ({ ...current, publicReplyText }))} />{error && <div className="form-error"><CircleAlert size={16} />{error}</div>}{notice && <div className="form-success"><CircleCheck size={16} />{notice}</div>}<div className="form-actions"><span>{dirty ? 'Unsaved changes' : 'All changes saved'}</span><button className="primary-button" disabled={!dirty || saving || !validKeywords(words)} type="submit">{saving ? <RefreshCw size={17} className="spin" /> : <Save size={17} />} Save changes</button></div></form>
-    <div className="mt-4 flex justify-end"><Button type="button" variant="secondary" onClick={() => setSavingTemplate(true)}>Save as template</Button></div>
+  return <>
+    <form className="campaign-form campaign-editor" onSubmit={save}>
+      <div className="campaign-editor-header">
+        <h2>Campaign settings</h2>
+        <CampaignActions resumeRestricted={billingRestricted} campaign={campaign} disabled={saving} onSaved={onSaved} onDeleted={onDeleted} onNotice={setNotice} />
+      </div>
+
+      <section className="campaign-editor-section" aria-labelledby="campaign-trigger">
+        <div className="campaign-editor-section-title">
+          <div className="campaign-editor-section-heading">
+            <h3 id="campaign-trigger">Comment trigger</h3>
+            <p>Choose the post and the keywords that start this campaign.</p>
+          </div>
+          {campaign.template && <Button type="button" variant="secondary" size="sm" onClick={onViewTemplate} className="min-w-0 max-w-full">
+            <span className="truncate">From {campaign.template.name}</span>
+          </Button>}
+        </div>
+        <PostPicker id="media-id" label="Instagram post" accountId={campaign.accountId} value={draft.mediaId}
+          currentPost={campaign.mediaPreview?.id === draft.mediaId ? campaign.mediaPreview : undefined}
+          onChange={mediaId => setDraft(current => ({ ...current, mediaId }))} />
+        <CampaignKeywordsField value={draft.keywordText} onChange={keywordText => setDraft(current => ({ ...current, keywordText }))} explainPriority />
+      </section>
+
+      <section className="campaign-editor-section" aria-labelledby="campaign-reply">
+        <div className="campaign-editor-section-heading">
+          <h3 id="campaign-reply">Private reply</h3>
+          <p>Send this Instagram DM when a comment matches a keyword.</p>
+        </div>
+        <div className="campaign-reply-layout">
+          <div className="campaign-reply-fields">
+            <div className="field">
+              <label htmlFor="reply-text">Message</label>
+              <textarea id="reply-text" rows={4} value={draft.replyText} onChange={event => setDraft({ ...draft, replyText: event.target.value })} required />
+            </div>
+            <div className="field">
+              <label htmlFor="demo-link">Destination link (optional)</label>
+              <div className="input-icon">
+                <Link2 size={18} aria-hidden="true" />
+                <input id="demo-link" type="url" value={draft.demoLink} onChange={event => setDraft({ ...draft, demoLink: event.target.value })} aria-describedby="demo-link-help" />
+              </div>
+              <small id="demo-link-help">Kurikira sends a tracked link that opens this URL.</small>
+            </div>
+          </div>
+          <div className="preview-box">
+            <div className="preview-label"><span>DM preview</span><MessageCircle size={17} aria-hidden="true" /></div>
+            <div className="preview-bubble">{draft.replyText.trim() || 'Your message appears here.'}
+              {draft.demoLink.trim() && <> <span>{draft.demoLink.trim()}</span></>}
+              {draft.qualificationFlow?.questions[0] && '\n\n' + questionText(draft.qualificationFlow.questions[0])}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="campaign-editor-section" aria-labelledby="campaign-follow-ups">
+        <h3 id="campaign-follow-ups">Optional replies</h3>
+        <QuestionFlowBuilder accountId={campaign.accountId} value={draft.qualificationFlow} onChange={qualificationFlow => setDraft(current => ({ ...current, qualificationFlow }))} />
+        <PublicReplyField value={draft.publicReplyText} onChange={publicReplyText => setDraft(current => ({ ...current, publicReplyText }))} />
+      </section>
+
+      {error && <div className="form-error" role="alert"><CircleAlert size={16} />{error}</div>}
+      {notice && <div className="form-success" role="status"><CircleCheck size={16} />{notice}</div>}
+      <div className="form-actions">
+        <span>{dirty ? 'Unsaved changes' : 'All changes saved'}</span>
+        <div className="campaign-save-actions">
+          <Button type="button" variant="secondary" onClick={() => setSavingTemplate(true)}>Save as template</Button>
+          <Button disabled={!dirty || saving || !validKeywords(words)} type="submit">
+            {saving ? <RefreshCw size={17} className="spin" /> : <Save size={17} />} Save changes
+          </Button>
+        </div>
+      </div>
+    </form>
     {savingTemplate && <EditCampaignTemplate
       initial={{
         name: campaign.keyword,
@@ -150,20 +217,24 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
     return account?.username ? `@${account.username}` : accountId;
   };
   async function connect() { setConnectError(''); try { const { url } = await instagramApi.connectUrl(); window.location.assign(url); } catch (cause) { setConnectError(cause instanceof Error ? cause.message : 'Could not start Instagram connection'); } }
-  return <>
+  return <div className="campaign-page">
     {isDetail && <button className="subtle-button campaign-back" onClick={backToList}><ArrowLeft size={16} /> Back to campaigns</button>}
     <div className="page-heading">
-      <div><div className="eyebrow"><span className="eyebrow-line" /> AUTOMATION SETUP</div>
-        <h1>{route.campaignId ? current?.keyword || 'Campaign not found' : showTemplates ? 'Templates' : 'Your campaigns'}<span className="heading-dot">.</span></h1>
-        <p>{current ? `Instagram account ${accountLabel(current.accountId)} · Created ${formatDate(current.createdAt, false)}` : showTemplates ? 'Reuse your comment automations across posts.' : 'Choose a campaign to view and manage its settings.'}</p>
+      <div className="min-w-0">
+        <h1>{route.campaignId ? current?.keyword || 'Campaign not found' : showTemplates ? 'Templates' : 'Campaigns'}</h1>
+        <p>{current ? `${accountLabel(current.accountId)} · Created ${formatDate(current.createdAt, false)}` : isDetail
+          ? 'This campaign may no longer be available in your workspace.'
+          : showTemplates
+          ? 'Save keywords and replies to reuse across Instagram posts.'
+          : 'Set up automatic replies to Instagram comments.'}</p>
       </div>
       {current && !route.creating && <button className="campaign-status-button" onClick={() => onNavigate({ view: 'analytics', campaignId: current.id })}><BarChart3 size={17} />View analytics</button>}
       {!isDetail && !showTemplates && <div className="campaign-heading-actions">
-        <button className="subtle-button" aria-label="Connect Instagram" onClick={() => void connect()}><InstagramMark size={20} /> Connect Instagram</button>
-        {campaigns.length > 0 && connectedAccounts.length > 0 && !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}
+        {!accounts.length && <button className="subtle-button" onClick={() => void connect()}><InstagramMark size={20} /> Connect Instagram</button>}
+        {connectedAccounts.length > 0 && !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}
       </div>}
     </div>
-    {!isDetail && <Tabs className="mb-4" value={showTemplates ? 'templates' : 'campaigns'} onValueChange={tab => onNavigate({ view: 'campaigns', templates: tab === 'templates' })}>
+    {!isDetail && <Tabs value={showTemplates ? 'templates' : 'campaigns'} onValueChange={tab => onNavigate({ view: 'campaigns', templates: tab === 'templates' })}>
       <TabsList aria-label="Campaign workspace">
         <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
         <TabsTrigger value="templates">Templates</TabsTrigger>
@@ -181,26 +252,26 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
         void onSaved();
         viewLinked(templateId);
       }}
-    /> : route.campaignId ? current ? <div className="panel editor-panel"><CampaignEditor key={current.id} campaign={current} billingRestricted={billingRestricted} onSaved={onSaved} onViewTemplate={() => onNavigate({ view: 'campaigns', templates: true })} onDeleted={() => { setStatusNotice(`${current.keyword}: campaign deleted.`); onNavigate({ view: 'campaigns' }, true); }} /></div> : <div className="panel empty-state"><strong>Campaign not found</strong><p>This campaign may no longer be available in your workspace.</p><button className="subtle-button" onClick={backToList}>View all campaigns <ArrowRight size={16} /></button></div>
+    /> : route.campaignId ? current && <div className="panel editor-panel"><CampaignEditor key={current.id} campaign={current} billingRestricted={billingRestricted} onSaved={onSaved} onViewTemplate={() => onNavigate({ view: 'campaigns', templates: true })} onDeleted={() => { setStatusNotice(`${current.keyword}: campaign deleted.`); onNavigate({ view: 'campaigns' }, true); }} /></div>
       : campaigns.length ? <section className="panel campaign-list" aria-label="Campaign list">
-        <div className="campaign-list-heading"><h2>{templateOptions.find(([id]) => id === route.templateId)?.[1] ?? 'All campaigns'}</h2><span>{visibleCampaigns.length} {visibleCampaigns.length === 1 ? 'campaign' : 'campaigns'} · {visibleCampaigns.filter(campaign => campaign.active).length} active</span></div>
-        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <Tabs value={listStatus} onValueChange={value => setListStatus(value as typeof listStatus)}>
+        <div className="campaign-list-heading"><h2>{templateOptions.find(([id]) => id === route.templateId)?.[1] ?? 'All campaigns'}</h2><span aria-live="polite">{pagedCampaigns.total} {pagedCampaigns.total === 1 ? 'campaign' : 'campaigns'}</span></div>
+        <div className="campaign-list-toolbar campaign-panel-row">
+          <Tabs className="min-w-0 max-w-full" value={listStatus} onValueChange={value => setListStatus(value as typeof listStatus)}>
             <TabsList aria-label="Filter campaigns by status">
-              <TabsTrigger value="all">All ({visibleCampaigns.length})</TabsTrigger>
-              <TabsTrigger value="active">Active ({visibleCampaigns.filter(item => item.active).length})</TabsTrigger>
-              <TabsTrigger value="paused">Paused ({visibleCampaigns.filter(item => !item.active).length})</TabsTrigger>
+              <TabsTrigger className="px-2.5 sm:px-4" value="all">All ({visibleCampaigns.length})</TabsTrigger>
+              <TabsTrigger className="px-2.5 sm:px-4" value="active">Active ({visibleCampaigns.filter(item => item.active).length})</TabsTrigger>
+              <TabsTrigger className="px-2.5 sm:px-4" value="paused">Paused ({visibleCampaigns.filter(item => !item.active).length})</TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="campaign-list-filters">
             {(templateOptions.length > 0 || route.templateId) && <Select value={route.templateId ?? 'all'} onValueChange={value => onNavigate({ view: 'campaigns', templateId: value === 'all' ? undefined : value })}>
-              <SelectTrigger aria-label="Filter by template" className="h-10 w-full sm:w-44"><SelectValue placeholder="Template" /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by template" className="h-10 w-44"><SelectValue placeholder="Template" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All campaigns</SelectItem>
+                <SelectItem value="all">Any template</SelectItem>
                 {templateOptions.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
               </SelectContent>
             </Select>}
-            <Input aria-label="Search campaigns" placeholder="Search keyword, post ID, or reply" value={listSearch} onChange={event => setListSearch(event.target.value)} className="h-10 sm:w-64" />
+            <Input aria-label="Search campaigns" placeholder="Search campaigns" value={listSearch} onChange={event => setListSearch(event.target.value)} className="h-10" />
             <Tabs value={layout} onValueChange={value => setLayout(value as Layout)}>
               <TabsList aria-label="Campaign layout">
                 <TabsTrigger value="list" aria-label="List view" title="List view"><LayoutList size={17} aria-hidden="true" /></TabsTrigger>
@@ -212,16 +283,27 @@ export function CampaignsView({ campaigns, accounts, needsAccountId, onSaved, ro
         {pagedCampaigns.total === 0 && <div className="empty-state"><strong>No campaigns match</strong><p>Try a different keyword, status, or template.</p><button className="subtle-button" onClick={() => { setListSearch(''); setListStatus('all'); onNavigate({ view: 'campaigns' }); }}>Clear filters</button></div>}
         {layout === 'cards' ? <CampaignCards campaigns={pagedCampaigns.rows} thumbnail={thumbnails.resolve} loadingThumbnails={thumbnails.pending} accountLabel={accountLabel} billingRestricted={billingRestricted} templateId={route.templateId} onNavigate={onNavigate} onSaved={onSaved} onNotice={setStatusNotice} /> : <ul>{pagedCampaigns.rows.map((campaign) => <li key={campaign.id} className="campaign-list-row"><a className="campaign-list-item" href={workspaceUrl({ view: 'campaigns', campaignId: campaign.id, templateId: route.templateId })} onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate({ view: 'campaigns', campaignId: campaign.id, templateId: route.templateId }); }}>
           <PostImage post={thumbnails.resolve(campaign)} className="campaign-list-thumbnail" alt={`Post preview for ${campaign.keyword}`} />
-          <div className="campaign-list-copy"><strong>{campaign.keyword}</strong>{campaign.template && <Badge variant="neutral" className="max-w-full" title={campaign.template.name}><span className="truncate">From {campaign.template.name}</span></Badge>}<span className="inline-flex items-center gap-1.5"><InstagramMark size={15} />{accountLabel(campaign.accountId)} · Post {campaign.mediaId}</span><p>{campaign.replyText}</p></div>
-          <div className="campaign-list-meta"><span className={`feature-state ${campaign.active ? '' : 'paused'}`}><span />{campaign.active ? 'Active' : 'Paused'}</span><small>Created {formatDate(campaign.createdAt, false)}</small></div>
+          <div className="campaign-list-copy">
+            <div className="campaign-list-title">
+              <strong>{campaign.keyword}</strong>
+              {campaign.template && <Badge variant="neutral" className="max-w-full" title={campaign.template.name}>
+                <span className="truncate">From {campaign.template.name}</span>
+              </Badge>}
+            </div>
+            <span className="campaign-post-meta" title={campaign.mediaPreview?.caption?.trim() || undefined}>
+              {accountLabel(campaign.accountId)} · {campaign.mediaPreview?.caption?.trim() || `Post ${campaign.mediaId}`}
+            </span>
+            <p>{campaign.replyText}</p>
+          </div>
+          <div className="campaign-list-meta"><span className={`feature-state ${campaign.active ? '' : 'paused'}`}><span />{campaign.active ? 'Active' : 'Paused'}</span><small>{formatDate(campaign.createdAt, false)}</small></div>
           <ArrowRight size={19} className="campaign-list-arrow" />
         </a><div className="campaign-list-action"><CampaignActions campaign={campaign} resumeRestricted={billingRestricted} onSaved={onSaved} onDeleted={() => { }} onNotice={setStatusNotice} /></div></li>)}</ul>}
-        <Pagination page={pagedCampaigns.page} pageCount={pagedCampaigns.pageCount} total={pagedCampaigns.total} pageSize={pagedCampaigns.pageSize} noun="campaigns" onPage={pagedCampaigns.setPage} />
-      </section> : <div className="panel empty-state"><div className="empty-icon"><Settings2 size={25} /></div><strong>{connectedAccounts.length ? 'No campaigns yet' : 'Connect your Instagram account'}</strong><p>{connectedAccounts.length ? 'Create your first campaign to turn post comments into private replies.' : 'Connect your professional account, then choose a post for your first campaign.'}</p>{connectedAccounts.length > 0 && !billingRestricted && <button className="primary-button" onClick={() => onNavigate({ view: 'campaigns', creating: true })}>+ New campaign</button>}</div>}
+        {pagedCampaigns.pageCount > 1 && <Pagination page={pagedCampaigns.page} pageCount={pagedCampaigns.pageCount} total={pagedCampaigns.total} pageSize={pagedCampaigns.pageSize} noun="campaigns" onPage={pagedCampaigns.setPage} />}
+      </section> : <div className="panel empty-state"><div className="empty-icon"><Settings2 size={25} /></div><strong>{connectedAccounts.length ? 'No campaigns yet' : 'Connect your Instagram account'}</strong><p>{connectedAccounts.length ? 'Create a campaign or use a template to reply to comments.' : 'Connect your professional account, then choose a post for your first campaign.'}</p></div>}
     {!showTemplates && route.creating && (billingRestricted
       ? <section className="panel billing-panel"><p>Subscription access is required to create a campaign.</p><button className="primary-button" onClick={() => onNavigate({ view: 'billing' })}>Open billing</button></section>
       : connectedAccounts.length > 0
         ? <NewCampaignDialog accounts={connectedAccounts} onClose={backToList} onUseTemplate={() => onNavigate({ view: 'campaigns', templates: true })} onCreated={async (campaign) => { await onSaved(); onNavigate({ view: 'campaigns', campaignId: campaign.id, templateId: route.templateId }, true); }} />
         : <div className="panel empty-state"><strong>Connect your Instagram account</strong><p>Connect an account before creating a campaign.</p><button className="primary-button" onClick={() => void connect()}>Connect Instagram</button></div>)}
-  </>;
+  </div>;
 }

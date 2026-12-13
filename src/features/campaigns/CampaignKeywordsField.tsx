@@ -23,8 +23,8 @@ export function CampaignKeywordsField({ value, onChange, explainPriority = false
       placeholder="PRICE, COST, QUOTE" aria-describedby={`${id}-help`} aria-invalid={invalid} maxLength={420} required />
     <p id={`${id}-help`} className={`m-0 text-sm ${invalid ? 'text-danger' : 'text-muted'}`}>
       {invalid ? 'Use up to 10 distinct, single-word keywords of up to 40 characters each.'
-        : 'Separate keywords with commas. Any one matches as a whole word, regardless of case.'}
-      {!invalid && explainPriority && ' If two campaigns match the same comment, the oldest active campaign replies.'}
+        : 'Separate keywords with commas. Matching uses whole words and ignores case.'}
+      {!invalid && explainPriority && ' If multiple campaigns match, the oldest active one replies.'}
     </p>
   </div>;
 }

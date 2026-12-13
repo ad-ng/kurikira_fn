@@ -18,13 +18,23 @@ import { CampaignKeywordsField, parseKeywords, validKeywords } from './CampaignK
 
 type Step = 'trigger' | 'reply' | 'options';
 
+function validDestination(value: string) {
+  if (!value.trim()) return true;
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated }: { accounts: Account[]; onClose: () => void; onUseTemplate: () => void; onCreated: (campaign: Campaign) => Promise<void> }) {
   const [step, setStep] = useState<Step>('trigger');
   const [accountId, setAccountId] = useState(accounts[0]?.id || '');
   const [mediaId, setMediaId] = useState('');
-  const [keywordText, setKeywordText] = useState('CHATBOT');
+  const [keywordText, setKeywordText] = useState('');
   const words = parseKeywords(keywordText);
-  const [replyText, setReplyText] = useState('Thanks for commenting! See the demo:');
+  const [replyText, setReplyText] = useState('');
   const [demoLink, setDemoLink] = useState('');
   const [publicReplyText, setPublicReplyText] = useState('');
   const [qualificationFlow, setQualificationFlow] = useState<QualificationFlow | null>(null);
@@ -32,23 +42,39 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const missing = [!mediaId && 'a post', !validKeywords(words) && 'valid keywords', !replyText.trim() && 'a reply message'].filter(Boolean) as string[];
+  const triggerReady = Boolean(accountId && mediaId && validKeywords(words));
+  const destinationValid = validDestination(demoLink);
+  const messageReady = Boolean(replyText.trim() && destinationValid);
+  const ready = triggerReady && messageReady;
+  const canContinue = step === 'trigger' ? triggerReady : step === 'reply' ? messageReady : ready;
+  const stepHint = step === 'trigger' && !triggerReady
+    ? 'Select a post and enter valid trigger keywords to continue.'
+    : step === 'reply' && !replyText.trim() ? 'Enter an Instagram DM to continue.' : '';
+
+  function changeStep(next: Step) {
+    setError('');
+    setStep(next);
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (missing.length) { setError(`Add ${missing.join(', ')} to continue.`); return; }
+    if (!canContinue || saving) return;
+    if (step !== 'options') {
+      changeStep(step === 'trigger' ? 'reply' : 'options');
+      return;
+    }
     setSaving(true); setError('');
     try {
-      const campaign = await campaignsApi.createCampaign({ accountId, mediaId, keyword: words[0], additionalKeywords: words.slice(1), replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink, active: !paused });
+      const campaign = await campaignsApi.createCampaign({ accountId, mediaId, keyword: words[0], additionalKeywords: words.slice(1), replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink: demoLink.trim(), active: !paused });
       await onCreated(campaign);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create campaign'); }
     finally { setSaving(false); }
   }
 
-  const steps: { id: Step; label: string; done: boolean }[] = [
-    { id: 'trigger', label: 'Trigger', done: Boolean(mediaId && validKeywords(words)) },
-    { id: 'reply', label: 'Reply', done: Boolean(replyText.trim()) },
-    { id: 'options', label: 'Options', done: false },
+  const steps: { id: Step; label: string; done: boolean; available: boolean }[] = [
+    { id: 'trigger', label: 'Trigger', done: triggerReady, available: true },
+    { id: 'reply', label: 'Message', done: messageReady, available: triggerReady },
+    { id: 'options', label: 'Options', done: false, available: ready },
   ];
 
   return (
@@ -59,16 +85,16 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
         <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader>
             <DialogTitle>New campaign</DialogTitle>
-            <DialogDescription>Choose the post, the keyword to listen for, and the private reply people receive.</DialogDescription>
+            <DialogDescription>Choose a post, set the trigger keywords, and write the Instagram DM people will receive.</DialogDescription>
             <DialogCloseButton />
           </DialogHeader>
 
-          <Tabs value={step} onValueChange={value => setStep(value as Step)} className="flex min-h-0 flex-1 flex-col">
+          <Tabs value={step} onValueChange={value => changeStep(value as Step)} className="flex min-h-0 flex-1 flex-col">
             <div className="border-b border-border px-6 py-3">
               <TabsList aria-label="Campaign setup steps">
                 {steps.map((item, i) => (
-                  <TabsTrigger key={item.id} value={item.id}>
-                    <span className="grid size-5 place-items-center rounded-full border border-current text-[11px] font-extrabold">{item.done ? '✓' : i + 1}</span>
+                  <TabsTrigger key={item.id} value={item.id} disabled={saving || !item.available} className="px-2.5 disabled:opacity-50 sm:px-4">
+                    <span className="grid size-5 place-items-center rounded-full border border-current text-[11px] font-extrabold" aria-hidden="true">{item.done && step !== item.id ? '✓' : i + 1}</span>
                     {item.label}
                   </TabsTrigger>
                 ))}
@@ -94,17 +120,18 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
 
               <TabsContent value="reply" className="grid gap-5 outline-none">
                 <div className="grid gap-2">
-                  <Label htmlFor="new-reply">Private reply text</Label>
-                  <Textarea id="new-reply" value={replyText} onChange={event => setReplyText(event.target.value)} rows={5} required />
+                  <Label htmlFor="new-reply">Instagram DM message</Label>
+                  <Textarea id="new-reply" value={replyText} onChange={event => setReplyText(event.target.value)} placeholder="Thanks for your interest! How can we help?" rows={5} maxLength={800} aria-describedby="new-message-help" required />
+                  <p id="new-message-help" className="text-sm text-muted">This message is sent to the person’s Instagram inbox when their comment matches a trigger keyword.</p>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="new-link">Link (optional)</Label>
-                  <Input id="new-link" type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} placeholder="https://example.com" />
-                  <p className="text-sm text-muted">If provided, the link is included in the opening reply.</p>
+                  <Label htmlFor="new-link">Destination link (optional)</Label>
+                  <Input id="new-link" type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} placeholder="Paste a link starting with https://" aria-describedby="new-link-help" aria-invalid={!destinationValid} />
+                  <p id="new-link-help" className={destinationValid ? 'text-sm text-muted' : 'text-sm text-danger'}>{destinationValid ? 'Kurikira sends a tracked link that opens this URL.' : 'Enter a valid link starting with https:// or http://.'}</p>
                 </div>
                 <div className="rounded-2xl border border-border bg-raised p-4">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted">Preview</p>
-                  <p className="mt-2 max-w-md rounded-3xl rounded-bl-md bg-surface px-4 py-3 leading-relaxed">{replyText || 'Your reply appears here.'}{demoLink && <span className="block break-all text-accent">{demoLink}</span>}</p>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted">DM preview</p>
+                  <p className="mt-2 max-w-md rounded-3xl rounded-bl-md bg-surface px-4 py-3 leading-relaxed">{replyText.trim() || 'Your message appears here.'}{demoLink.trim() && <span className="block break-all text-accent">{demoLink.trim()}</span>}</p>
                 </div>
               </TabsContent>
 
@@ -124,14 +151,15 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
             </DialogBody>
           </Tabs>
 
-          <DialogFooter className="items-center sm:justify-between">
-            <p role={error ? 'alert' : undefined} className={error ? 'text-sm font-semibold text-danger' : 'text-sm text-muted'}>
-              {error || (missing.length ? `Still needed: ${missing.join(', ')}` : mediaId ? `Selected post ID ${mediaId}` : '')}
-            </p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-              {step !== 'options' && <Button type="button" variant="secondary" onClick={() => setStep(step === 'trigger' ? 'reply' : 'options')}>Next</Button>}
-              <Button type="submit" disabled={saving || missing.length > 0}>{saving ? <><Spinner className="size-4" label="Saving" /> Creating</> : 'Create campaign'}</Button>
+          <DialogFooter className="items-stretch sm:items-center">
+            {(error || stepHint) && <p role={error ? 'alert' : undefined} className={error ? 'me-auto text-sm font-semibold text-danger' : 'me-auto text-sm text-muted'}>
+              {error || stepHint}
+            </p>}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {step !== 'options' && <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
+              <Button type="submit" disabled={saving || !canContinue}>
+                {saving ? <><Spinner className="size-4" label="Saving" /> Creating</> : step === 'options' ? 'Create campaign' : 'Next'}
+              </Button>
             </div>
           </DialogFooter>
         </form>

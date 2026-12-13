@@ -129,8 +129,9 @@ export function EditCampaignTemplate({ template, initial, onClose, onSaved }: {
         <Textarea id={`${id}-reply`} className="min-h-24" value={replyText} onChange={event => setReplyText(event.target.value)} placeholder="Thanks for asking! Here’s our pricing." maxLength={800} required />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-link`}>Link (optional)</Label>
-        <Input id={`${id}-link`} type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} placeholder="https://example.com/pricing" />
+        <Label htmlFor={`${id}-link`}>Destination link (optional)</Label>
+        <Input id={`${id}-link`} type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} aria-describedby={`${id}-link-help`} />
+        <p id={`${id}-link-help`} className="text-sm text-muted">Campaigns created from this template use this URL as their link destination.</p>
       </div>
       <details open={Boolean(source?.publicReplyText || source?.qualificationFlow)} className="rounded-xl border border-border">
         <summary className="cursor-pointer px-4 py-3.5 text-sm font-semibold">Public reply and questionnaire</summary>

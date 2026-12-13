@@ -2036,6 +2036,11 @@ select {
     padding: 10px 12px;
 }
 
+.inline-post-library .reel-dialog-footer {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
 .inline-post-library .reel-dialog-results {
     max-height: min(36dvh, 340px);
     overflow-y: auto;
@@ -2357,8 +2362,147 @@ select {
 }
 
 /* Campaign list and detail navigation */
+.campaign-page {
+    --campaign-panel-inset: clamp(16px, 2vw, 26px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(16px, 2.5vw, 24px);
+    min-width: 0;
+}
+
+.campaign-page > .page-heading {
+    margin: 0;
+}
+
+.campaign-page > .page-heading p {
+    overflow-wrap: anywhere;
+}
+
+.campaign-page > .page-heading h1 {
+    overflow-wrap: anywhere;
+}
+
 .campaign-back {
-    margin-bottom: 16px
+    justify-self: start;
+}
+
+.campaign-page > .editor-panel {
+    padding: var(--campaign-panel-inset);
+}
+
+.campaign-editor {
+    display: grid;
+    gap: clamp(20px, 2vw, 28px);
+    container-type: inline-size;
+}
+
+.campaign-editor-header,
+.campaign-editor-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.campaign-editor-header h2,
+.campaign-editor-section h3 {
+    margin: 0;
+    color: var(--w-text);
+}
+
+.campaign-editor-header h2 {
+    font-size: 21px;
+}
+
+.campaign-editor-section {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    border-top: 1px solid var(--w-border);
+    padding-top: clamp(16px, 1.8vw, 24px);
+}
+
+.campaign-editor-section-heading {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.campaign-editor-section > h3,
+.campaign-editor-section-heading h3 {
+    font-size: 17px;
+}
+
+.campaign-editor-section-heading p {
+    margin: 0;
+    color: var(--w-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.campaign-reply-layout,
+.campaign-reply-fields {
+    display: grid;
+    align-items: start;
+    gap: 16px;
+    min-width: 0;
+}
+
+@container (min-width: 680px) {
+    .campaign-reply-layout {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: 24px;
+    }
+}
+
+.campaign-editor .preview-box,
+.campaign-editor .reel-field,
+.campaign-editor .public-reply-section,
+.campaign-editor > .form-error,
+.campaign-editor > .form-success,
+.campaign-page > .form-error,
+.campaign-page > .form-success {
+    margin: 0;
+}
+
+.campaign-editor .preview-box {
+    background: var(--w-raised);
+}
+
+.campaign-editor .preview-bubble {
+    max-width: none;
+    margin-top: 12px;
+}
+
+.campaign-editor .form-actions {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.campaign-save-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@container (max-width: 350px) {
+    .campaign-save-actions {
+        width: 100%;
+    }
+
+    .campaign-save-actions > button {
+        flex: 1 1 auto;
+        padding-inline: 12px;
+    }
+}
+
+.campaign-list-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
 }
 
 .campaign-heading-actions {
@@ -2389,6 +2533,58 @@ select {
     color: var(--w-muted)
 }
 
+.campaign-page .campaign-list-heading {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 18px var(--campaign-panel-inset);
+}
+
+.campaign-panel-row {
+    padding-inline: var(--campaign-panel-inset);
+}
+
+.campaign-list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    border-bottom: 1px solid var(--w-border);
+    padding-block: 14px;
+}
+
+.campaign-list-filters {
+    display: flex;
+    flex: 1 1 470px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+
+.campaign-list-filters > input {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 256px;
+}
+
+@media (max-width: 1100px) {
+    .campaign-list-filters > input {
+        max-width: none;
+    }
+}
+
+@media (max-width: 650px) {
+    .campaign-list-filters {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .campaign-list-filters > [role="combobox"] {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}
+
 .campaign-list ul {
     list-style: none;
     margin: 0;
@@ -2403,7 +2599,7 @@ select {
     display: flex;
     align-items: center;
     gap: 18px;
-    padding: 24px 26px;
+    padding: 20px var(--campaign-panel-inset, 26px);
     text-decoration: none;
     color: inherit;
     transition: background .18s
@@ -2450,12 +2646,14 @@ select {
     overflow-wrap: anywhere
 }
 
-.campaign-list-copy>span {
+.campaign-list-copy .campaign-post-meta {
     display: block;
     margin-top: 6px;
     font-size: 14px;
     color: var(--w-muted);
-    overflow-wrap: anywhere
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
 }
 
 .campaign-list-copy p {
@@ -2501,7 +2699,7 @@ select {
     }
 
     .campaign-list-item {
-        padding: 20px 18px;
+        padding: 16px var(--campaign-panel-inset, 18px);
         gap: 12px;
         flex-wrap: wrap
     }
@@ -2574,7 +2772,7 @@ select {
 }
 
 .campaign-list-action {
-    margin-right: 26px
+    margin-right: var(--campaign-panel-inset, 26px)
 }
 
 @media(max-width:1100px) {
@@ -2587,13 +2785,13 @@ select {
     }
 
     .campaign-list-action {
-        margin: 0 26px 20px 116px
+        margin: 0 var(--campaign-panel-inset, 26px) 20px calc(var(--campaign-panel-inset, 26px) + 90px)
     }
 }
 
 @media(max-width:650px) {
     .campaign-list-action {
-        margin: 0 18px 20px 94px
+        margin: 0 var(--campaign-panel-inset, 18px) 16px calc(var(--campaign-panel-inset, 18px) + 76px)
     }
 
     .form-intro {
@@ -2823,8 +3021,7 @@ select {
     }
 
     .campaign-list-action {
-        max-width: none;
-        margin-left: 94px
+        max-width: none
     }
 
     .campaign-delete-button {
@@ -4097,7 +4294,7 @@ select {
 .qualification-questions>li {
     border: 1px solid var(--w-border);
     border-radius: 10px;
-    background: white;
+    background: var(--w-surface);
     padding: 18px
 }
 
