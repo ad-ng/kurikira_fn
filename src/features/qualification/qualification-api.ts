@@ -31,7 +31,7 @@ export type QualificationSession = {
   nextQuestion: number;
   updatedAt: string;
   createdAt: string;
-  replies: { status: CommentStatus; errorCode: string | null }[];
+  replies: { id: string; status: CommentStatus; errorCode: string | null; nextAttemptAt: string }[];
 };
 
 export const qualificationApi = {
@@ -48,5 +48,10 @@ export const qualificationApi = {
     request<{ stopped: boolean }>(
       `/api/leads/${encodeURIComponent(leadId)}/qualification/stop`,
       { method: "POST" },
+    ),
+  retryReply: (leadId: string, replyId: string, confirmedMissing = false) =>
+    request<{ queued: boolean }>(
+      `/api/leads/${encodeURIComponent(leadId)}/qualification/replies/${encodeURIComponent(replyId)}/retry`,
+      { method: "POST", body: JSON.stringify({ confirmedMissing }) },
     ),
 };

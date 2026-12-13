@@ -19,6 +19,7 @@ export type Comment = {
   metaErrorCode: string | null;
   publicReplyStatus: CommentStatus | null;
   publicReplyErrorCode: string | null;
+  publicReplyClaimedAt: string | null;
   createdAt: string;
   claimedAt: string | null;
   completedAt: string | null;
@@ -27,4 +28,9 @@ export type Comment = {
 
 export const activityApi = {
   comments: () => request<Comment[]>("/api/comments"),
+  retry: (id: string, kind: "private" | "public", confirmedMissing = false) =>
+    request<{ queued: boolean }>(`/api/comments/${encodeURIComponent(id)}/retry/${kind}`, {
+      method: "POST",
+      body: JSON.stringify({ confirmedMissing }),
+    }),
 };
