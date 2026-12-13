@@ -35,6 +35,11 @@ export type InstagramPostPage = {
 export const instagramApi = {
   accounts: () => request<Account[]>("/api/accounts"),
   connectUrl: () => request<{ url: string }>("/api/instagram/connect-url"),
+  replacementUrl: (accountId: string) =>
+    request<{ url: string }>(
+      `/api/accounts/${encodeURIComponent(accountId)}/replacement-url`,
+      { method: "POST" },
+    ),
   pendingInstagram: () =>
     request<{ needsAccountId: boolean }>("/api/instagram/pending"),
   completeInstagram: (accountId: string) =>

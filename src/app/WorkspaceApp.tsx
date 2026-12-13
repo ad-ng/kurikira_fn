@@ -137,7 +137,31 @@ export default function WorkspaceApp() {
   }, [refresh]);
 
   useEffect(() => { authApi.session().then(({ authenticated: value, user: current }) => { setUser(current); setAuthenticated(value); }).catch(() => { setAuthenticated(false); setError('Backend unavailable. Check that the NestJS server is running.'); }); }, []);
-  useEffect(() => { const query = new URLSearchParams(window.location.search); const outcome = query.get('instagram'); if (outcome) { navigate({ view: 'campaigns' }, true); const detail = query.get('detail'); const reason = detail === 'missing_response' ? 'Meta returned without an authorization code or state.' : detail === 'state_mismatch' ? 'The Meta login state expired or did not match. Start the connection again.' : detail === 'token_exchange' ? 'Meta rejected the authorization code exchange.' : detail === 'account_discovery' ? 'Meta granted access, but did not return a discoverable Instagram professional account.' : detail === 'subscription' ? 'The account was granted, but Meta rejected the comment webhook subscription.' : 'Check the backend logs for the reason.'; setConnectionNotice(outcome === 'connected' ? 'Instagram connected. Choose a post to create your campaign.' : outcome === 'needs_account' ? 'Meta granted access. Enter your Instagram account ID below to finish connecting it.' : outcome === 'denied' ? 'Meta cancelled or denied the Instagram connection. Please check the Meta login permissions and try again.' : `Instagram connection failed: ${reason}`); } }, [navigate]);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const outcome = query.get('instagram');
+    if (!outcome) return;
+    navigate({ view: 'campaigns' }, true);
+    const messages: Record<string, string> = {
+      connected: 'Instagram connected. Choose a post to create your campaign.',
+      replaced: 'Instagram account replaced. The previous account was disconnected and its campaigns were paused.',
+      needs_account: 'Meta granted access. Enter your Instagram account ID below to finish connecting it.',
+      denied: 'Meta cancelled or denied the Instagram connection. Please check the Meta login permissions and try again.',
+    };
+    const reasons: Record<string, string> = {
+      missing_response: 'Meta returned without an authorization code or state.',
+      state_mismatch: 'The Meta login state expired or did not match. Start the connection again.',
+      token_exchange: 'Meta rejected the authorization code exchange.',
+      account_discovery: 'Meta granted access, but did not return a discoverable Instagram professional account.',
+      subscription: 'The account was granted, but Meta rejected the comment webhook subscription.',
+      account_claimed: 'That Instagram account belongs to another Kurikira workspace.',
+      replacement_selection: 'Start the replacement again and share exactly one different Instagram account in Meta.',
+      replacement_changed: 'The original connection changed. Start the replacement again from Instagram connections.',
+    };
+    const detail = query.get('detail') ?? '';
+    const reason = Object.hasOwn(reasons, detail) ? reasons[detail] : 'Check the backend logs for the reason.';
+    setConnectionNotice(Object.hasOwn(messages, outcome) ? messages[outcome] : `Instagram connection failed: ${reason}`);
+  }, [navigate]);
   useEffect(() => {
     if (!authenticated) return;
     const url = new URL(window.location.href);
@@ -191,7 +215,7 @@ export default function WorkspaceApp() {
     <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} user={user} campaigns={campaigns} onView={setView} onNavigate={navigate} onLogout={() => void logout()} onToggleSidebar={() => setSidebarCollapsed(value => !value)} onRefresh={refreshCurrent} />
     <div className="flex min-w-0 flex-1 flex-col">
       <AppTopbar user={user} inbox={inbox} sidebarCollapsed={sidebarCollapsed} onMenu={() => setMobileMenuOpen(true)} onToggleSidebar={() => setSidebarCollapsed(value => !value)} onSearch={() => setPaletteOpen(true)} onView={setView} onOpenNotification={openNotification} onLogout={() => void logout()} />
-      <main className="main-content"><Breadcrumbs crumbs={crumbs} />{!['billing', 'admin-billing', 'affiliates', 'admin-affiliates'].includes(view) && <BillingBanner data={billing} onOpen={() => setView('billing')} />}{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'billing' ? user && <Billing key={user.id} userId={user.id} refreshKey={usersRefreshKey} summary={billing} onAccessRefresh={refreshBilling} />
+      <main className="main-content"><Breadcrumbs crumbs={crumbs} />{!['billing', 'admin-billing', 'affiliates', 'admin-affiliates'].includes(view) && <BillingBanner data={billing} onOpen={() => setView('billing')} />}{connectionNotice && <div className={connectionNotice.startsWith('Instagram connected') || connectionNotice.startsWith('Instagram account replaced') || connectionNotice.startsWith('Meta granted') ? 'form-success' : 'global-error'}><CircleAlert size={18} />{connectionNotice}<button className="subtle-button" onClick={() => setConnectionNotice('')}>Dismiss</button></div>}{error && <div className="global-error"><CircleAlert size={18} />{error}<button onClick={() => void refresh()}>Try again</button></div>}{view === 'billing' ? user && <Billing key={user.id} userId={user.id} refreshKey={usersRefreshKey} summary={billing} onAccessRefresh={refreshBilling} />
         : view === 'admin-billing' ? user?.role === 'ADMIN' ? <AdminBilling refreshKey={usersRefreshKey} onAccessRefresh={refreshBilling} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>
           : view === 'affiliates' ? user && <Affiliates key={user.id} refreshKey={usersRefreshKey} />
           : view === 'admin-affiliates' ? user?.role === 'ADMIN' ? <AdminAffiliates refreshKey={usersRefreshKey} /> : <section className="panel billing-panel"><strong>Administrator access required</strong></section>

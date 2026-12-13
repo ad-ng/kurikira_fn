@@ -23,7 +23,7 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
   onNotice: (message: string) => void;
   onError: (message: string) => void;
 }) {
-  const [pending, setPending] = useState<Account | null>(null);
+  const [pending, setPending] = useState<{ account: Account; action: 'disconnect' | 'replace' } | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState('');
   const [connectingId, setConnectingId] = useState<string | null>(null);
@@ -34,19 +34,32 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
     try { await onConnect(); } finally { setConnectingId(null); }
   }
 
-  async function disconnect() {
+  function confirm(account: Account, action: 'disconnect' | 'replace') {
+    setDialogError('');
+    setPending({ account, action });
+  }
+
+  async function applyChange() {
     if (!pending || busy) return;
     setBusy(true); setDialogError('');
     try {
-      await instagramApi.disconnectInstagram(pending.id);
-      onNotice(`${name(pending)} was disconnected. Campaign and lead history is still available.`);
+      if (pending.action === 'replace') {
+        const { url } = await instagramApi.replacementUrl(pending.account.id);
+        window.location.assign(url);
+        return;
+      }
+      await instagramApi.disconnectInstagram(pending.account.id);
+      onNotice(`${name(pending.account)} was disconnected. Campaign and lead history is still available.`);
       setPending(null);
       await onChanged();
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Could not disconnect Instagram.';
-      setDialogError(message); onError(message);
+      const message = cause instanceof Error ? cause.message : 'Could not update the Instagram connection.';
+      setDialogError(message);
+      if (pending.action === 'disconnect') onError(message);
     } finally { setBusy(false); }
   }
+
+  const replacing = pending?.action === 'replace';
 
   return (
     <section className="panel campaign-list" aria-label="Instagram connections">
@@ -66,7 +79,10 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
                 <Button type="button" variant="secondary" size="sm" aria-label={`Reconnect ${name(account)}`} disabled={connectingId !== null} onClick={() => void connect(account)}>Reconnect</Button>
               )}
               {account.connectionStatus === 'reconnect_required' && (
-                <Button type="button" variant="secondary" size="sm" aria-label={`Disconnect ${name(account)}`} onClick={() => { setDialogError(''); setPending(account); }}>Disconnect</Button>
+                <Button type="button" variant="secondary" size="sm" aria-label={`Disconnect ${name(account)}`} onClick={() => confirm(account, 'disconnect')}>Disconnect</Button>
+              )}
+              {account.connectionStatus !== 'disconnected' && (
+                <Button type="button" variant="secondary" size="sm" aria-label={`Replace account ${name(account)}`} disabled={connectingId !== null} onClick={() => confirm(account, 'replace')}>Replace account</Button>
               )}
               <label className="flex items-center gap-3 text-sm font-semibold text-muted">
                 <span aria-hidden="true">{status.on ? 'On' : 'Off'}</span>
@@ -75,7 +91,7 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
                     checked={status.on}
                     disabled={connectingId !== null}
                     aria-label={status.on ? `Disconnect ${name(account)}` : `Connect ${name(account)}`}
-                    onCheckedChange={next => { if (next) void connect(account); else { setDialogError(''); setPending(account); } }}
+                    onCheckedChange={next => { if (next) void connect(account); else confirm(account, 'disconnect'); }}
                   />
                 )}
               </label>
@@ -86,16 +102,21 @@ export function AccountConnections({ accounts, onConnect, onChanged, onNotice, o
       <Dialog open={Boolean(pending)} onOpenChange={open => { if (!open && !busy) setPending(null); }}>
         <DialogContent onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
           <DialogHeader>
-            <DialogTitle>Disconnect {pending ? name(pending) : ''}?</DialogTitle>
-            <DialogDescription>Pending replies and questionnaires will stop and its campaigns will be paused.</DialogDescription>
+            <DialogTitle>{replacing ? 'Replace' : 'Disconnect'} {pending && name(pending.account)}?</DialogTitle>
+            <DialogDescription>
+              {replacing
+                ? 'Once the new account connects, Kurikira will disconnect this account, pause its campaigns, and stop its pending replies and questionnaires.'
+                : 'Pending replies and questionnaires will stop and its campaigns will be paused.'}
+            </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <p className="leading-relaxed text-muted">Replies already sent or in progress may still be delivered. Campaign and lead history will be kept, and you can reconnect at any time.</p>
+            {replacing && <p className="mb-3 leading-relaxed text-muted">In Meta, share one different Instagram account. Your campaign and lead history will stay with the original account.</p>}
+            <p className="leading-relaxed text-muted">Replies already sent or in progress may still be delivered.{!replacing && ' Campaign and lead history will be kept, and you can reconnect at any time.'}</p>
             {dialogError && <div role="alert" className="mt-5 rounded-xl border border-danger bg-danger-surface px-4 py-3 text-sm font-semibold text-danger">{dialogError}</div>}
           </DialogBody>
           <DialogFooter>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => setPending(null)}>Keep connected</Button>
-            <Button type="button" disabled={busy} onClick={() => void disconnect()}>{busy ? <><Spinner className="size-4" label="Disconnecting" /> Disconnecting</> : 'Disconnect'}</Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setPending(null)}>{replacing ? 'Cancel' : 'Keep connected'}</Button>
+            <Button type="button" disabled={busy} onClick={() => void applyChange()}>{busy && <Spinner className="size-4" label={replacing ? "Opening Meta" : "Disconnecting"} />}{replacing ? 'Continue to Meta' : busy ? 'Disconnecting' : 'Disconnect'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
