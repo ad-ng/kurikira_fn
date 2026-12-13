@@ -1,7 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, CircleAlert, ListOrdered, Plus, Trash2 } from 'lucide-react';
-import { qualificationApi, type QualificationFlow, type QualificationQuestion } from './qualification-api';
-import { InstagramChoicePreview } from './InstagramDmPreview';
+import { Button } from '../../components/ui/button';
+import { Input, Textarea } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { Switch } from '../../components/ui/switch';
+import type { PreviewMessage } from './InstagramDmPreview';
+import { defaultStartButtonLabel, qualificationApi, type QualificationFlow, type QualificationQuestion } from './qualification-api';
 
 const newQuestion = (): QualificationQuestion => ({
   id: crypto.randomUUID(),
@@ -66,7 +71,12 @@ function InstagramMessagingSetup({ accountId }: { accountId: string }) {
   </>;
 }
 
-export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId?: string; value: QualificationFlow | null; onChange: (value: QualificationFlow | null) => void }) {
+export function QuestionFlowBuilder({ accountId, value, onChange, onPreviewFocus }: {
+  accountId?: string;
+  value: QualificationFlow | null;
+  onChange: (value: QualificationFlow | null) => void;
+  onPreviewFocus?: (message: PreviewMessage) => void;
+}) {
   const id = useId();
 
   function update(index: number, change: Partial<QualificationQuestion>) {
@@ -89,21 +99,27 @@ export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId?
         <div className="public-reply-icon"><ListOrdered size={21} /></div>
         <div>
           <h3 id={`${id}-title`}>Instagram DM questionnaire</h3>
-          <p>The opening DM includes a Get started button. After someone taps it, Instagram sends the questions one at a time.</p>
+          <p>People tap the button in the opening DM to start answering questions.</p>
         </div>
-        <label className="public-reply-switch">
-          <input type="checkbox" aria-label="Enable campaign questionnaire" checked={Boolean(value)} onChange={event => {
-            onChange(event.target.checked ? { questions: [newQuestion()], completionMessage: 'Thanks for answering our questions!' } : null);
-          }} />
-          <span aria-hidden="true" />
-        </label>
+        <Switch aria-label="Enable campaign questionnaire" checked={Boolean(value)} onCheckedChange={checked => {
+          onPreviewFocus?.('opening');
+          onChange(checked ? { questions: [newQuestion()], completionMessage: 'Thanks for answering our questions!' } : null);
+        }} />
       </div>
       {value && <div className="public-reply-body">
         {accountId && <InstagramMessagingSetup key={accountId} accountId={accountId} />}
+        <div className="grid gap-2 qualification-start-button">
+          <Label htmlFor={`${id}-start-button`}>Start button label</Label>
+          <Input id={`${id}-start-button`} maxLength={20} value={value.startButtonLabel ?? ''}
+            placeholder={defaultStartButtonLabel} aria-describedby={`${id}-start-button-help`}
+            onFocus={() => onPreviewFocus?.('opening')}
+            onChange={event => onChange({ ...value, startButtonLabel: event.target.value })} />
+          <small className="text-sm text-muted" id={`${id}-start-button-help`}>Use up to 20 characters. Leave blank to use “Get started”.</small>
+        </div>
         <p className="growth-note">After each answer, the next question is sent. People can reply STOP or CANCEL at any time.</p>
 
         <ol className="qualification-questions">
-          {value.questions.map((question, index) => <li key={question.id}>
+          {value.questions.map((question, index) => <li key={question.id} onFocus={() => onPreviewFocus?.(`question-${question.id}`)}>
             <div className="qualification-question-header">
               <span>Question {index + 1}</span>
               <div>
@@ -116,31 +132,52 @@ export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId?
               </div>
             </div>
             <div className="form-grid">
-              <div className="field">
-                <label htmlFor={`question-label-${question.id}`}>Save answer as</label>
-                <input id={`question-label-${question.id}`} value={question.label} maxLength={60} required onChange={event => update(index, { label: event.target.value })} placeholder="Topic of interest" />
+              <div className="grid min-w-0 gap-2">
+                <Label htmlFor={`question-label-${question.id}`}>Save answer as</Label>
+                <Input id={`question-label-${question.id}`} value={question.label} maxLength={60} required onChange={event => update(index, { label: event.target.value })} placeholder="Topic of interest" />
               </div>
-              <div className="field">
-                <label htmlFor={`question-type-${question.id}`}>Answer type</label>
-                <select id={`question-type-${question.id}`} value={question.type} onChange={event => update(index, {
-                  type: event.target.value as QualificationQuestion['type'],
-                  options: event.target.value === 'CHOICE' ? ['Yes', 'No'] : [],
+              <div className="grid min-w-0 gap-2">
+                <Label htmlFor={`question-type-${question.id}`}>Answer type</Label>
+                <Select value={question.type} onValueChange={type => update(index, {
+                  type: type as QualificationQuestion['type'],
+                  options: type === 'CHOICE' ? ['', ''] : [],
                 })}>
-                  <option value="TEXT">Text</option>
-                  <option value="NUMBER">Number</option>
-                  <option value="CHOICE">Multiple choice</option>
-                </select>
+                  <SelectTrigger id={`question-type-${question.id}`}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="TEXT">Text</SelectItem>
+                    <SelectItem value="NUMBER">Number</SelectItem>
+                    <SelectItem value="CHOICE">Multiple choice</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="field full">
-                <label htmlFor={`question-prompt-${question.id}`}>Question to send</label>
-                <textarea id={`question-prompt-${question.id}`} rows={2} required maxLength={300} value={question.prompt} onChange={event => update(index, { prompt: event.target.value })} placeholder="What would you like to know more about?" />
+              <div className="col-span-full grid gap-2">
+                <Label htmlFor={`question-prompt-${question.id}`}>Question to send</Label>
+                <Textarea id={`question-prompt-${question.id}`} className="min-h-20" rows={2} required maxLength={300} value={question.prompt} onChange={event => update(index, { prompt: event.target.value })} placeholder="What would you like to know more about?" />
               </div>
-              {question.type === 'CHOICE' && <div className="field full">
-                <label htmlFor={`question-options-${question.id}`}>Options, one per line</label>
-                <textarea id={`question-options-${question.id}`} rows={3} value={question.options.join('\n')} required onChange={event => update(index, { options: event.target.value.split('\n') })} />
-                <small>Use 2 to 8 options, up to 40 characters each. Up to 3 options can appear directly under the message. Short labels fit on the buttons, and labels over 20 characters use numbered buttons.</small>
-                <InstagramChoicePreview question={question} />
-              </div>}
+              {question.type === 'CHOICE' && <fieldset className="qualification-choices" aria-describedby={`question-options-help-${question.id}`}>
+                <legend>Answer options</legend>
+                <small id={`question-options-help-${question.id}`}>Enter 2 to 8 options, up to 40 characters each. Labels over 20 characters use numbered buttons.</small>
+                {question.options.map((option, optionIndex) => {
+                  const fieldId = `question-option-${question.id}-${optionIndex}`;
+                  return <div className="qualification-choice-row" key={optionIndex}>
+                    <div className="grid min-w-0 gap-1.5">
+                      <Label htmlFor={fieldId}>Option {optionIndex + 1}</Label>
+                      <Input id={fieldId} value={option} maxLength={40} required pattern={String.raw`.*\S.*`}
+                        onChange={event => update(index, {
+                          options: question.options.map((item, i) => i === optionIndex ? event.target.value : item),
+                        })} />
+                    </div>
+                    {question.options.length > 2 && <Button type="button" variant="danger" size="sm" className="size-12 px-0"
+                      aria-label={`Remove option ${optionIndex + 1}`} onClick={() => update(index, {
+                      options: question.options.filter((_, i) => i !== optionIndex),
+                    })}><Trash2 size={16} aria-hidden="true" /></Button>}
+                  </div>;
+                })}
+                <Button className="justify-self-start" type="button" variant="secondary" size="sm" disabled={question.options.length >= 8}
+                  onClick={() => update(index, { options: [...question.options, ''] })}>
+                  <Plus size={15} />Add option
+                </Button>
+              </fieldset>}
             </div>
           </li>)}
         </ol>
@@ -151,10 +188,11 @@ export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId?
           </button>
         </div>
 
-        <div className="field qualification-completion">
-          <label htmlFor={`${id}-completion`}>Completion message</label>
-          <textarea id={`${id}-completion`} rows={3} required maxLength={400} value={value.completionMessage} onChange={event => onChange({ ...value, completionMessage: event.target.value })} />
-          <small>Sent exactly as written, without an automatically added campaign link. Answers stay visible in Leads while the campaign exists. Deleting the campaign removes its answers.</small>
+        <div className="grid gap-2 qualification-completion">
+          <Label htmlFor={`${id}-completion`}>Completion message</Label>
+          <Textarea id={`${id}-completion`} className="min-h-24" rows={3} required maxLength={400} value={value.completionMessage}
+            onFocus={() => onPreviewFocus?.('completion')} onChange={event => onChange({ ...value, completionMessage: event.target.value })} />
+          <small className="text-sm text-muted">Answers stay visible in Leads while the campaign exists. Deleting the campaign removes its answers.</small>
         </div>
         <p className="growth-note">Question edits apply to new conversations. Existing conversations keep their original questions. Automated replies stop outside Instagram’s messaging window; a conversation needing review is not retried automatically.</p>
       </div>}

@@ -1,11 +1,38 @@
 import { useId, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
+import { Textarea } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Switch } from '../../components/ui/switch';
+
+const defaultReply = 'Just sent you a message! Check your inbox.';
 
 export function PublicReplyField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [enabled, setEnabled] = useState(Boolean(value));
   const id = useId();
-  return <section className={`public-reply-section ${enabled ? 'enabled' : ''}`} aria-labelledby={`${id}-title`}>
-    <div className="public-reply-heading"><div className="public-reply-icon"><MessageCircle size={20} /></div><div><h3 id={`${id}-title`}>Public comment reply</h3><p>Reply to the original comment after the Instagram DM is sent.</p></div><label className="public-reply-switch"><input type="checkbox" checked={enabled} aria-label="Enable public comment reply" onChange={(event) => { setEnabled(event.target.checked); onChange(event.target.checked ? value || 'Just sent you a message! Check your inbox.' : ''); }} /><span aria-hidden="true" /></label></div>
-    {enabled && <div className="public-reply-body"><div className="field"><label htmlFor={`${id}-text`}>Public reply text</label><textarea id={`${id}-text`} rows={3} maxLength={800} value={value} onChange={(event) => onChange(event.target.value)} required placeholder="Just sent you a message! Check your inbox." /><small>{value.length}/800 characters · Visible to everyone in the post’s comments.</small></div><div className="public-reply-preview"><span>Public reply preview</span><p><MessageCircle size={16} /><span>{value || 'Your public reply will appear here.'}</span></p></div></div>}
-  </section>;
+  const titleId = id + '-title';
+  const textId = id + '-text';
+
+  return (
+    <section className={'public-reply-section' + (enabled ? ' enabled' : '')} aria-labelledby={titleId}>
+      <div className="public-reply-heading">
+        <div className="public-reply-icon"><MessageCircle size={20} aria-hidden="true" /></div>
+        <div>
+          <h3 id={titleId}>Public comment reply</h3>
+          <p>Reply to the original comment after the Instagram DM is sent.</p>
+        </div>
+        <Switch checked={enabled} aria-label="Enable public comment reply" onCheckedChange={checked => {
+          setEnabled(checked);
+          onChange(checked ? value || defaultReply : '');
+        }} />
+      </div>
+      {enabled && <div className="public-reply-body">
+        <div className="grid gap-2">
+          <Label htmlFor={textId}>Public reply text</Label>
+          <Textarea id={textId} className="min-h-24" rows={3} maxLength={800} value={value} required
+            placeholder={defaultReply} onChange={event => onChange(event.target.value)} />
+          <small className="text-sm text-muted">{value.length}/800 characters · Visible to everyone in the post’s comments.</small>
+        </div>
+      </div>}
+    </section>
+  );
 }

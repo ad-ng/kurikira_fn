@@ -12,7 +12,10 @@ export type QualificationQuestion = {
 export type QualificationFlow = {
   questions: QualificationQuestion[];
   completionMessage: string;
+  startButtonLabel?: string;
 };
+
+export const defaultStartButtonLabel = "Get started";
 
 export type QualificationSession = {
   id: string;

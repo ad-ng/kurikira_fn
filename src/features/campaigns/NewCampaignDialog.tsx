@@ -6,15 +6,13 @@ import { Input, Textarea } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Spinner } from '../../components/ui/spinner';
-import { Switch } from '../../components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import type { Account } from '../instagram/instagram-api';
 import { PostPicker } from '../instagram/PostPicker';
 import type { QualificationFlow } from '../qualification/qualification-api';
-import { QuestionFlowBuilder } from '../qualification/QuestionFlowBuilder';
-import { InstagramDmPreview } from '../qualification/InstagramDmPreview';
-import { campaignsApi, type Campaign } from './campaigns-api';
-import { PublicReplyField } from './PublicReplyField';
+import { InstagramDmPreview, type PreviewMessage } from '../qualification/InstagramDmPreview';
+import { campaignsApi } from './campaigns-api';
+import { CampaignMessageWorkspace, CampaignReplyOptions } from './CampaignMessageWorkspace';
 import { CampaignKeywordsField, parseKeywords, validKeywords } from './CampaignKeywordsField';
 
 type Step = 'trigger' | 'reply' | 'options';
@@ -29,9 +27,11 @@ function validDestination(value: string) {
   }
 }
 
-export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated }: { accounts: Account[]; onClose: () => void; onUseTemplate: () => void; onCreated: (campaign: Campaign) => Promise<void> }) {
+export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated }: { accounts: Account[]; onClose: () => void; onUseTemplate: () => void; onCreated: () => Promise<void> }) {
   const [step, setStep] = useState<Step>('trigger');
+  const [previewMessage, setPreviewMessage] = useState<PreviewMessage>();
   const [accountId, setAccountId] = useState(accounts[0]?.id || '');
+  const username = accounts.find(account => account.id === accountId)?.username;
   const [mediaId, setMediaId] = useState('');
   const [keywordText, setKeywordText] = useState('');
   const words = parseKeywords(keywordText);
@@ -39,7 +39,6 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
   const [demoLink, setDemoLink] = useState('');
   const [publicReplyText, setPublicReplyText] = useState('');
   const [qualificationFlow, setQualificationFlow] = useState<QualificationFlow | null>(null);
-  const [paused, setPaused] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -48,6 +47,7 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
   const messageReady = Boolean(replyText.trim() && destinationValid);
   const ready = triggerReady && messageReady;
   const canContinue = step === 'trigger' ? triggerReady : step === 'reply' ? messageReady : ready;
+  const optionsStep = step === 'options';
   const stepHint = step === 'trigger' && !triggerReady
     ? 'Select a post and enter valid trigger keywords to continue.'
     : step === 'reply' && !replyText.trim() ? 'Enter an Instagram DM to continue.' : '';
@@ -66,8 +66,8 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
     }
     setSaving(true); setError('');
     try {
-      const campaign = await campaignsApi.createCampaign({ accountId, mediaId, keyword: words[0], additionalKeywords: words.slice(1), replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink: demoLink.trim(), active: !paused });
-      await onCreated(campaign);
+      await campaignsApi.createCampaign({ accountId, mediaId, keyword: words[0], additionalKeywords: words.slice(1), replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink: demoLink.trim(), active: true });
+      await onCreated();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create campaign'); }
     finally { setSaving(false); }
   }
@@ -80,13 +80,15 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
-      <DialogContent size="lg" onEscapeKeyDown={event => {
+      <DialogContent size={optionsStep ? 'full' : 'lg'} onEscapeKeyDown={event => {
         if (document.querySelector('.reel-dialog')) event.preventDefault();
       }}>
-        <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
+        <form onSubmit={save} className="campaign-message-form flex min-h-0 flex-1 flex-col">
           <DialogHeader>
             <DialogTitle>New campaign</DialogTitle>
-            <DialogDescription>Choose a post, set the trigger keywords, and write the Instagram DM people will receive.</DialogDescription>
+            <DialogDescription>{optionsStep
+              ? 'Set up the replies and preview the Instagram conversation.'
+              : 'Choose a post, set the trigger keywords, and write the Instagram DM people will receive.'}</DialogDescription>
             <DialogCloseButton />
           </DialogHeader>
 
@@ -102,7 +104,7 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
               </TabsList>
             </div>
 
-            <DialogBody>
+            <DialogBody className={optionsStep ? 'campaign-message-dialog-body' : undefined}>
               <TabsContent value="trigger" className="grid gap-5 outline-none">
                 <div className="grid gap-2">
                   <Label htmlFor="new-account" className="inline-flex items-center gap-2"><InstagramMark size={16} />Instagram account</Label>
@@ -130,21 +132,16 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
                   <Input id="new-link" type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} placeholder="Paste a link starting with https://" aria-describedby="new-link-help" aria-invalid={!destinationValid} />
                   <p id="new-link-help" className={destinationValid ? 'text-sm text-muted' : 'text-sm text-danger'}>{destinationValid ? 'Kurikira sends a tracked link that opens this URL.' : 'Enter a valid link starting with https:// or http://.'}</p>
                 </div>
-                <InstagramDmPreview message={replyText} link={demoLink} questionnaire={Boolean(qualificationFlow)} />
+                <InstagramDmPreview message={replyText} link={demoLink} flow={qualificationFlow} username={username} />
               </TabsContent>
 
-              <TabsContent value="options" className="grid gap-5 outline-none">
-                <div className="flex items-center justify-between gap-4 rounded-2xl border border-border p-4">
-                  <div>
-                    <Label htmlFor="new-paused">Start this campaign paused</Label>
-                    <p className="mt-1 text-sm text-muted">Nothing is sent until you resume it.</p>
-                  </div>
-                  <Switch id="new-paused" checked={paused} onCheckedChange={setPaused} />
-                </div>
-                <div className="campaign-form grid gap-5">
-                  <QuestionFlowBuilder accountId={accountId} value={qualificationFlow} onChange={setQualificationFlow} />
-                  <PublicReplyField value={publicReplyText} onChange={setPublicReplyText} />
-                </div>
+              <TabsContent value="options" className="campaign-message-tab outline-none">
+                <CampaignMessageWorkspace preview={{ message: replyText, link: demoLink, flow: qualificationFlow, username, focusMessage: previewMessage }} publicReply={publicReplyText}>
+                  <CampaignReplyOptions
+                    questionnaire={{ accountId, value: qualificationFlow, onChange: setQualificationFlow, onPreviewFocus: setPreviewMessage }}
+                    publicReply={{ value: publicReplyText, onChange: setPublicReplyText }}
+                  />
+                </CampaignMessageWorkspace>
               </TabsContent>
             </DialogBody>
           </Tabs>
@@ -154,8 +151,12 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
               {error || stepHint}
             </p>}
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {step !== 'options' && <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
-              <Button type="submit" disabled={saving || !canContinue}>
+              {optionsStep
+                ? <Button type="button" variant="secondary" disabled={saving}
+                  onClick={() => changeStep('reply')}>Back</Button>
+                : <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
+              <Button type="submit" className={optionsStep ? 'campaign-message-submit' : undefined}
+                disabled={saving || !canContinue}>
                 {saving ? <><Spinner className="size-4" label="Saving" /> Creating</> : step === 'options' ? 'Create campaign' : 'Next'}
               </Button>
             </div>

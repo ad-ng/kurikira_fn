@@ -8,19 +8,18 @@ import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { PostImage, PostPicker } from '../instagram/PostPicker';
 import type { Account, InstagramPost } from '../instagram/instagram-api';
-import { QuestionFlowBuilder } from '../qualification/QuestionFlowBuilder';
-import { InstagramDmPreview } from '../qualification/InstagramDmPreview';
+import type { PreviewMessage } from '../qualification/InstagramDmPreview';
 import { qualificationApi } from '../qualification/qualification-api';
 import { campaignTemplatesApi, type CampaignTemplate, type LinkedCampaignReview, type ReviewedSettings, type TemplateFields } from './campaign-templates-api';
 import type { Campaign } from './campaigns-api';
-import { PublicReplyField } from './PublicReplyField';
+import { CampaignMessageWorkspace, CampaignReplyOptions, type CampaignMessagePreview } from './CampaignMessageWorkspace';
 import { CampaignKeywordsField, parseKeywords, validKeywords } from './CampaignKeywordsField';
 
 const postLimit = 20;
 const updateLimit = 200;
 const accountName = (account: Account) => account.username ? `@${account.username}` : account.id;
 
-function TemplateForm({ title, description, action, onClose, onBack, onSubmit, children, disabled, destructive, large }: {
+function TemplateForm({ title, description, action, onClose, onBack, onSubmit, children, disabled, destructive, large, workspace }: {
   title: string;
   description: string;
   action: string;
@@ -31,6 +30,7 @@ function TemplateForm({ title, description, action, onClose, onBack, onSubmit, c
   disabled?: boolean;
   destructive?: boolean;
   large?: boolean;
+  workspace?: { preview: CampaignMessagePreview; publicReply: string };
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -59,22 +59,26 @@ function TemplateForm({ title, description, action, onClose, onBack, onSubmit, c
     }
   }
 
+  const fields = <>
+    <fieldset disabled={busy} className={workspace ? 'm-0 grid min-w-0 gap-5 border-0 p-0' : 'm-0 min-w-0 space-y-5 border-0 p-0'}>
+      {children}
+    </fieldset>
+    {error && <p ref={errorRef} role="alert" className="rounded-xl border border-danger/30 bg-danger-surface px-4 py-3 text-sm leading-relaxed text-danger">{error}</p>}
+  </>;
+
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-      <DialogContent size={large ? 'lg' : 'md'} onEscapeKeyDown={event => {
+      <DialogContent size={workspace ? 'full' : large ? 'lg' : 'md'} onEscapeKeyDown={event => {
         if (busy || document.querySelector('.reel-dialog')) event.preventDefault();
       }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
-        <form ref={formRef} className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
+        <form ref={formRef} className={workspace ? 'campaign-message-form flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-1 flex-col'} onSubmit={submit}>
           <DialogHeader>
             <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
             {!busy && <DialogCloseButton />}
           </DialogHeader>
-          <DialogBody data-template-body className="space-y-5">
-            <fieldset disabled={busy} className="m-0 min-w-0 space-y-5 border-0 p-0">
-              {children}
-            </fieldset>
-            {error && <p ref={errorRef} role="alert" className="rounded-xl border border-danger/30 bg-danger-surface px-4 py-3 text-sm leading-relaxed text-danger">{error}</p>}
+          <DialogBody data-template-body className={workspace ? 'campaign-message-dialog-body' : 'space-y-5'}>
+            {workspace ? <CampaignMessageWorkspace {...workspace}>{fields}</CampaignMessageWorkspace> : fields}
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={() => {
@@ -82,7 +86,7 @@ function TemplateForm({ title, description, action, onClose, onBack, onSubmit, c
               if (onBack) onBack();
               else onClose();
             }} disabled={busy}>{onBack ? 'Back' : 'Cancel'}</Button>
-            <Button type="submit" variant={destructive ? 'danger' : 'primary'} disabled={disabled || busy}>
+            <Button type="submit" className={workspace ? 'campaign-message-submit' : undefined} variant={destructive ? 'danger' : 'primary'} disabled={disabled || busy}>
               {busy ? 'Working…' : action}
             </Button>
           </DialogFooter>
@@ -106,6 +110,7 @@ export function EditCampaignTemplate({ template, initial, onClose, onSaved }: {
   const [demoLink, setDemoLink] = useState(source?.demoLink ?? '');
   const [publicReplyText, setPublicReplyText] = useState(source?.publicReplyText ?? '');
   const [qualificationFlow, setQualificationFlow] = useState(source?.qualificationFlow ?? null);
+  const [previewMessage, setPreviewMessage] = useState<PreviewMessage>();
   const keywords = parseKeywords(keywordText);
 
   return (
@@ -114,7 +119,7 @@ export function EditCampaignTemplate({ template, initial, onClose, onSaved }: {
       description={template ? 'Saved changes apply the next time you use this template.' : 'Save the keywords and replies you want to use across posts.'}
       action="Save template"
       onClose={onClose}
-      large
+      workspace={{ preview: { message: replyText, link: demoLink, flow: qualificationFlow, focusMessage: previewMessage }, publicReply: publicReplyText }}
       disabled={!name.trim() || !replyText.trim() || !validKeywords(keywords)}
       onSubmit={async () => onSaved(await campaignTemplatesApi.save({
         name, keywords, replyText, demoLink, publicReplyText: publicReplyText.trim() || null, qualificationFlow,
@@ -127,21 +132,19 @@ export function EditCampaignTemplate({ template, initial, onClose, onSaved }: {
       <CampaignKeywordsField value={keywordText} onChange={setKeywordText} />
       <div className="grid gap-2">
         <Label htmlFor={`${id}-reply`}>Private reply</Label>
-        <Textarea id={`${id}-reply`} className="min-h-24" value={replyText} onChange={event => setReplyText(event.target.value)} placeholder="Thanks for asking! Here’s our pricing." maxLength={800} required />
+        <Textarea id={`${id}-reply`} className="min-h-24" value={replyText} onFocus={() => setPreviewMessage('opening')}
+          onChange={event => setReplyText(event.target.value)} placeholder="Thanks for asking! Here’s our pricing." maxLength={800} required />
       </div>
       <div className="grid gap-2">
         <Label htmlFor={`${id}-link`}>Destination link (optional)</Label>
-        <Input id={`${id}-link`} type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} aria-describedby={`${id}-link-help`} />
+        <Input id={`${id}-link`} type="url" value={demoLink} onFocus={() => setPreviewMessage('opening')}
+          onChange={event => setDemoLink(event.target.value)} aria-describedby={`${id}-link-help`} />
         <p id={`${id}-link-help`} className="text-sm text-muted">Campaigns created from this template use this URL as their link destination.</p>
       </div>
-      <InstagramDmPreview message={replyText} link={demoLink} questionnaire={Boolean(qualificationFlow)} />
-      <details open={Boolean(source?.publicReplyText || source?.qualificationFlow)} className="rounded-xl border border-border">
-        <summary className="cursor-pointer px-4 py-3.5 text-sm font-semibold">Public reply and questionnaire</summary>
-        <div className="space-y-4 border-t border-border p-4">
-          <PublicReplyField value={publicReplyText} onChange={setPublicReplyText} />
-          <QuestionFlowBuilder value={qualificationFlow} onChange={setQualificationFlow} />
-        </div>
-      </details>
+      <CampaignReplyOptions
+        questionnaire={{ value: qualificationFlow, onChange: setQualificationFlow, onPreviewFocus: setPreviewMessage }}
+        publicReply={{ value: publicReplyText, onChange: setPublicReplyText }}
+      />
     </TemplateForm>
   );
 }

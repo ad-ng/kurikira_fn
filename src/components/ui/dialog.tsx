@@ -9,7 +9,7 @@ export const DialogClose = DialogPrimitive.Close;
 
 export const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { size?: 'md' | 'lg' }
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { size?: 'md' | 'lg' | 'full' }
 >(({ className, children, size = 'md', ...props }, ref) => (
   <DialogPrimitive.Portal>
     <div className="ws" style={{ display: 'contents' }}>
@@ -17,9 +17,12 @@ export const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed inset-0 z-[90] m-auto flex h-fit max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-[1.75rem] border border-border/70 bg-surface/85 text-foreground outline-none backdrop-blur-2xl backdrop-saturate-150 data-[state=open]:animate-[dialog-in_180ms_ease-out] motion-reduce:animate-none',
+          'fixed inset-0 z-[90] flex flex-col overflow-hidden text-foreground outline-none',
           '[&_h2]:m-0 [&_h3]:m-0 [&_p]:m-0 [&_dl]:m-0 [&_dd]:m-0',
-          size === 'lg' ? 'max-w-3xl' : 'max-w-xl',
+          size === 'full'
+            ? 'h-dvh w-full bg-surface'
+            : 'm-auto h-fit max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] rounded-[1.75rem] border border-border/70 bg-surface/85 backdrop-blur-2xl backdrop-saturate-150 data-[state=open]:animate-[dialog-in_180ms_ease-out] motion-reduce:animate-none',
+          size !== 'full' && (size === 'lg' ? 'max-w-3xl' : 'max-w-xl'),
           className,
         )}
         {...props}
