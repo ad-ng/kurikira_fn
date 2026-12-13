@@ -1,8 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, CircleAlert, ListOrdered, Plus, Trash2 } from 'lucide-react';
 import { qualificationApi, type QualificationFlow, type QualificationQuestion } from './qualification-api';
-
-export const questionText = (question: QualificationQuestion) => question.prompt + (question.type === 'CHOICE' ? '\n' + question.options.map((option, index) => `${index + 1}. ${option}`).join('\n') + '\nReply with a number or option.' : '');
+import { InstagramChoicePreview } from './InstagramDmPreview';
 
 const newQuestion = (): QualificationQuestion => ({
   id: crypto.randomUUID(),
@@ -90,7 +89,7 @@ export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId?
         <div className="public-reply-icon"><ListOrdered size={21} /></div>
         <div>
           <h3 id={`${id}-title`}>Instagram DM questionnaire</h3>
-          <p>Include the first question in the opening DM and save answers to the lead.</p>
+          <p>The opening DM includes a Get started button. After someone taps it, Instagram sends the questions one at a time.</p>
         </div>
         <label className="public-reply-switch">
           <input type="checkbox" aria-label="Enable campaign questionnaire" checked={Boolean(value)} onChange={event => {
@@ -139,7 +138,8 @@ export function QuestionFlowBuilder({ accountId, value, onChange }: { accountId?
               {question.type === 'CHOICE' && <div className="field full">
                 <label htmlFor={`question-options-${question.id}`}>Options, one per line</label>
                 <textarea id={`question-options-${question.id}`} rows={3} value={question.options.join('\n')} required onChange={event => update(index, { options: event.target.value.split('\n') })} />
-                <small>Use 2 to 8 options, up to 40 characters each. People can reply with the option or its number.</small>
+                <small>Use 2 to 8 options, up to 40 characters each. Keep labels to 20 characters to fit on the buttons.</small>
+                <InstagramChoicePreview question={question} />
               </div>}
             </div>
           </li>)}

@@ -12,6 +12,7 @@ import type { Account } from '../instagram/instagram-api';
 import { PostPicker } from '../instagram/PostPicker';
 import type { QualificationFlow } from '../qualification/qualification-api';
 import { QuestionFlowBuilder } from '../qualification/QuestionFlowBuilder';
+import { InstagramDmPreview } from '../qualification/InstagramDmPreview';
 import { campaignsApi, type Campaign } from './campaigns-api';
 import { PublicReplyField } from './PublicReplyField';
 import { CampaignKeywordsField, parseKeywords, validKeywords } from './CampaignKeywordsField';
@@ -129,10 +130,7 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
                   <Input id="new-link" type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} placeholder="Paste a link starting with https://" aria-describedby="new-link-help" aria-invalid={!destinationValid} />
                   <p id="new-link-help" className={destinationValid ? 'text-sm text-muted' : 'text-sm text-danger'}>{destinationValid ? 'Kurikira sends a tracked link that opens this URL.' : 'Enter a valid link starting with https:// or http://.'}</p>
                 </div>
-                <div className="rounded-2xl border border-border bg-raised p-4">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted">DM preview</p>
-                  <p className="mt-2 max-w-md rounded-3xl rounded-bl-md bg-surface px-4 py-3 leading-relaxed">{replyText.trim() || 'Your message appears here.'}{demoLink.trim() && <span className="block break-all text-accent">{demoLink.trim()}</span>}</p>
-                </div>
+                <InstagramDmPreview message={replyText} link={demoLink} questionnaire={Boolean(qualificationFlow)} />
               </TabsContent>
 
               <TabsContent value="options" className="grid gap-5 outline-none">

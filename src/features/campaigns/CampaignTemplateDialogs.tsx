@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { PostImage, PostPicker } from '../instagram/PostPicker';
 import type { Account, InstagramPost } from '../instagram/instagram-api';
 import { QuestionFlowBuilder } from '../qualification/QuestionFlowBuilder';
+import { InstagramDmPreview } from '../qualification/InstagramDmPreview';
 import { qualificationApi } from '../qualification/qualification-api';
 import { campaignTemplatesApi, type CampaignTemplate, type LinkedCampaignReview, type ReviewedSettings, type TemplateFields } from './campaign-templates-api';
 import type { Campaign } from './campaigns-api';
@@ -133,6 +134,7 @@ export function EditCampaignTemplate({ template, initial, onClose, onSaved }: {
         <Input id={`${id}-link`} type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} aria-describedby={`${id}-link-help`} />
         <p id={`${id}-link-help`} className="text-sm text-muted">Campaigns created from this template use this URL as their link destination.</p>
       </div>
+      <InstagramDmPreview message={replyText} link={demoLink} questionnaire={Boolean(qualificationFlow)} />
       <details open={Boolean(source?.publicReplyText || source?.qualificationFlow)} className="rounded-xl border border-border">
         <summary className="cursor-pointer px-4 py-3.5 text-sm font-semibold">Public reply and questionnaire</summary>
         <div className="space-y-4 border-t border-border p-4">

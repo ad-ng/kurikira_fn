@@ -4372,6 +4372,44 @@ select {
     white-space: pre-wrap
 }
 
+.instagram-dm-preview,
+.instagram-choice-preview {
+    margin: 0;
+    background: var(--w-raised);
+}
+
+.instagram-choice-preview {
+    border: 1px solid var(--w-border);
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.instagram-dm-preview .preview-bubble,
+.instagram-choice-preview .preview-bubble {
+    margin-top: 10px;
+    white-space: pre-wrap;
+}
+
+.dm-preview-quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.dm-preview-quick-replies li {
+    border: 1px solid var(--w-border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    background: var(--w-surface);
+    color: var(--w-muted);
+    font-size: 13px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
 .lead-qualification-results {
     border-top: 1px solid var(--w-border);
     margin-top: 28px;

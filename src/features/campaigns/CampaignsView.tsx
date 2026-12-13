@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { InstagramMark } from '../../components/brand/InstagramMark';
-import { ArrowLeft, ArrowRight, BarChart3, CircleAlert, CircleCheck, LayoutGrid, LayoutList, Link2, MessageCircle, RefreshCw, Save, Settings2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, CircleAlert, CircleCheck, LayoutGrid, LayoutList, Link2, RefreshCw, Save, Settings2 } from 'lucide-react';
 import { workspaceUrl, type WorkspaceRoute } from '../../app/workspace-route';
 import { formatDate } from '../../shared/format-date';
 import { instagramApi, type Account } from '../instagram/instagram-api';
 import { PostImage, PostPicker } from '../instagram/PostPicker';
-import { QuestionFlowBuilder, questionText } from '../qualification/QuestionFlowBuilder';
+import { QuestionFlowBuilder } from '../qualification/QuestionFlowBuilder';
+import { InstagramDmPreview } from '../qualification/InstagramDmPreview';
 import { campaignsApi, type Campaign } from './campaigns-api';
 import { CampaignActions } from './CampaignActions';
 import { CampaignTemplates } from './CampaignTemplates';
@@ -127,13 +128,7 @@ function CampaignEditor({ campaign, onSaved, onDeleted, billingRestricted, onVie
               <small id="demo-link-help">Kurikira sends a tracked link that opens this URL.</small>
             </div>
           </div>
-          <div className="preview-box">
-            <div className="preview-label"><span>DM preview</span><MessageCircle size={17} aria-hidden="true" /></div>
-            <div className="preview-bubble">{draft.replyText.trim() || 'Your message appears here.'}
-              {draft.demoLink.trim() && <> <span>{draft.demoLink.trim()}</span></>}
-              {draft.qualificationFlow?.questions[0] && '\n\n' + questionText(draft.qualificationFlow.questions[0])}
-            </div>
-          </div>
+          <InstagramDmPreview message={draft.replyText} link={draft.demoLink} questionnaire={Boolean(draft.qualificationFlow)} />
         </div>
       </section>
 

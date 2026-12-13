@@ -9,6 +9,7 @@ function sessionStatus(session: QualificationSession) {
   if (session.state === 'STOPPED') return 'Stopped';
   if (session.state === 'NEEDS_REVIEW') return 'Needs review';
   if (!session.initialAccepted) return 'Opening DM pending';
+  if (session.nextQuestion === -1 && session.awaitingReply) return 'Waiting for Get started';
   return session.awaitingReply ? 'Waiting for answer' : 'Preparing reply';
 }
 
