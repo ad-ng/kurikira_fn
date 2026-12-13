@@ -5,11 +5,13 @@ import { instagramApi, type InstagramPost, type InstagramPostKind, type Instagra
 
 type Props = {
   accountId: string;
-  value: string;
-  onChange: (mediaId: string) => void;
   label: string;
   id: string;
-};
+  inline?: boolean;
+} & (
+  | { multiple?: false; value: string; onChange: (mediaId: string) => void }
+  | { multiple: true; value: InstagramPost[]; onChange: (posts: InstagramPost[]) => void; conflicts: Record<string, string>; limit: number }
+);
 
 function postDate(timestamp: string | null) {
   if (!timestamp) return null;
@@ -42,7 +44,8 @@ export function PostImage({ post, className = 'reel-image', alt = '' }: { post?:
   </div>;
 }
 
-export function PostPicker({ accountId, value, onChange, label, id }: Props) {
+export function PostPicker(props: Props) {
+  const { accountId, label, id } = props;
   const [posts, setPosts] = useState<InstagramPost[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -86,25 +89,85 @@ export function PostPicker({ accountId, value, onChange, label, id }: Props) {
   }, [accountId]);
 
   useEffect(() => {
-    if (open && Date.now() - loadedAt.current >= 5 * 60000) void load();
-  }, [open, load]);
+    if ((open || props.inline) && Date.now() - loadedAt.current >= 5 * 60000) void load();
+  }, [open, props.inline, load]);
 
-  const selected = posts.find((post) => post.id === value);
+  const selected = props.multiple ? props.value[0] : posts.find((post) => post.id === props.value);
+  const selectedIds = new Set(props.multiple ? props.value.map((post) => post.id) : [props.value]);
+  const selectionCount = props.multiple ? props.value.length : Number(Boolean(props.value));
+  function select(post: InstagramPost) {
+    if (props.multiple) {
+      props.onChange(selectedIds.has(post.id) ? props.value.filter(({ id }) => id !== post.id) : [...props.value, post]);
+    } else {
+      props.onChange(post.id);
+      setOpen(false);
+    }
+  }
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
     if (!term) return posts;
     return posts.filter((post) => `${postKinds[post.kind].label} ${post.caption || ''} ${post.id} ${postDate(post.timestamp) || ''}`.toLocaleLowerCase().includes(term));
   }, [query, posts]);
 
+  const selectionTitle = props.multiple
+    ? selectionCount ? `${selectionCount} ${selectionCount === 1 ? 'post' : 'posts'} selected` : 'Choose Instagram posts'
+    : selected ? postTitle(selected) : props.value ? 'Current post' : 'Choose an Instagram post';
+  const selectionNote = props.multiple
+    ? `Up to ${props.limit} posts`
+    : selected ? `${postKinds[selected.kind].label} · ${postDate(selected.timestamp) || 'Date unavailable'} · ID ${selected.id}`
+      : props.value ? `ID ${props.value} · Browse to change` : 'Browse by thumbnail, caption, date, or ID';
+
+  const toolbar = <div className="reel-dialog-toolbar"><div className="reel-search"><Search size={19} /><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search caption or post ID" aria-label="Search Instagram posts" /></div><span>{visible.length} of {posts.length} posts</span><button type="button" className="subtle-button" disabled={loading} onClick={() => void load({ refresh: true })}>Refresh posts</button></div>;
+  const results = <div className="reel-dialog-results">{loading ? <div className="reel-empty"><RefreshCw className="spin" size={25} /><strong>Loading your Instagram posts</strong></div> : error ? <div className="reel-empty"><strong>Posts could not be loaded</strong><p>{error}</p><button type="button" className="subtle-button" onClick={() => void load()}>Try again</button></div> : !posts.length ? <div className="reel-empty"><Image size={28} /><strong>No posts found</strong><p>Publish a Reel, photo, or carousel on this account, then refresh the list.</p></div> : !visible.length ? <div className="reel-empty"><Search size={25} /><strong>No matching posts</strong><p>Try a word from the caption, a post type, a date, or the post ID.</p><button type="button" className="subtle-button" onClick={() => setQuery('')}>Clear search</button></div> : <div className="reel-grid">{visible.map((post) => {
+            const checked = selectedIds.has(post.id);
+            const conflict = props.multiple ? props.conflicts[post.id] : undefined;
+            const disabled = props.multiple && !checked && (Boolean(conflict) || selectionCount >= props.limit);
+            return <div className={`reel-card ${checked ? 'selected' : ''}`} key={post.id}>
+              <button
+                type="button"
+                className="reel-card-main"
+                onClick={() => select(post)}
+                aria-label={`${postTitle(post)}, ID ${post.id}`}
+                aria-pressed={props.multiple || props.inline ? checked : undefined}
+                aria-description={conflict}
+                disabled={disabled}
+              >
+                <PostImage post={post} />
+                <span className="reel-card-copy">
+                  <strong title={post.caption || undefined}>{postTitle(post)}</strong>
+                  <small>{postKinds[post.kind].label} · {postDate(post.timestamp) || 'Date unavailable'}</small>
+                  <small className="reel-id">ID {post.id}</small>
+                  {conflict && <small className="text-danger">{conflict}</small>}
+                </span>
+                <span className="reel-card-check">{checked && <Check size={15} />}</span>
+              </button>
+              {post.permalink && <a className="reel-instagram-link" href={post.permalink} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>View on Instagram <ExternalLink size={13} /></a>}
+            </div>;
+          })}</div>}</div>;
+
+  if (props.inline) {
+    if (!accountId) return null;
+    return <section className="inline-post-library rounded-xl border border-border" aria-label={label}>
+      {toolbar}
+      {results}
+      <footer className="reel-dialog-footer">
+        <span aria-live="polite">{props.multiple
+          ? `${selectionCount} of ${props.limit} selected`
+          : selected ? `Selected ${postKinds[selected.kind].label.toLowerCase()}` : 'Select one post'}</span>
+        {paging.nextCursor && <button type="button" className="subtle-button" disabled={loading} onClick={() => void load({ after: paging.nextCursor! })}>Load older posts</button>}
+      </footer>
+    </section>;
+  }
+
   return <Dialog.Root open={open} onOpenChange={(next) => { if (next) setQuery(''); setOpen(next); }}>
     <div className="field reel-field">
       <label id={`${id}-label`}>{label}</label>
-      <Dialog.Trigger className={`reel-selection ${value ? 'has-reel' : ''}`} aria-labelledby={`${id}-label`} disabled={!accountId}>
+      <Dialog.Trigger className={`reel-selection ${selectionCount ? 'has-reel' : ''}`} aria-labelledby={`${id}-label`} disabled={!accountId}>
         {selected ? <PostImage post={selected} /> : <div className="reel-image"><Image size={25} strokeWidth={1.5} /></div>}
-        <span className="reel-selection-copy"><strong>{selected ? postTitle(selected) : value ? 'Current post' : 'Choose an Instagram post'}</strong><small>{selected ? `${postKinds[selected.kind].label} · ${postDate(selected.timestamp) || 'Date unavailable'} · ID ${selected.id}` : value ? `ID ${value} · Browse to change` : loading ? 'Loading your Instagram posts…' : 'Browse by thumbnail, caption, date, or ID'}</small></span>
-        <span className="reel-selection-action">{value ? 'Change' : 'Browse'}</span>
+        <span className="reel-selection-copy"><strong>{selectionTitle}</strong><small>{selectionNote}</small></span>
+        <span className="reel-selection-action">{selectionCount ? 'Change' : 'Browse'}</span>
       </Dialog.Trigger>
-      {error ? <div className="reel-field-note error">{error} <button type="button" onClick={() => void load()}>Retry</button></div> : <small>{loading ? 'Loading posts from Instagram…' : `${posts.length} posts loaded`}</small>}
+      {error ? <div className="reel-field-note error">{error} <button type="button" onClick={() => void load()}>Retry</button></div> : !props.multiple && <small>{loading ? 'Loading posts from Instagram…' : `${posts.length} posts loaded`}</small>}
     </div>
 
     <Dialog.Portal>
@@ -113,13 +176,10 @@ export function PostPicker({ accountId, value, onChange, label, id }: Props) {
           className="reel-dialog"
           onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus(); }}
         >
-          <header className="reel-dialog-header"><div><p className="section-kicker">INSTAGRAM LIBRARY</p><Dialog.Title>Choose an Instagram post</Dialog.Title><Dialog.Description>Browse Reels, photos, and carousels. Search by caption, type, date, or ID.</Dialog.Description></div><Dialog.Close className="reel-close" aria-label="Close post picker"><X size={21} /></Dialog.Close></header>
-          <div className="reel-dialog-toolbar"><div className="reel-search"><Search size={19} /><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search caption, type, date, or ID" aria-label="Search Instagram posts" /></div><span>{visible.length} of {posts.length} posts</span><button type="button" className="subtle-button" disabled={loading} onClick={() => void load({ refresh: true })}>Refresh posts</button></div>
-          <div className="reel-dialog-results">{loading ? <div className="reel-empty"><RefreshCw className="spin" size={25} /><strong>Loading your Instagram posts</strong></div> : error ? <div className="reel-empty"><strong>Posts could not be loaded</strong><p>{error}</p><button type="button" className="subtle-button" onClick={() => void load()}>Try again</button></div> : !posts.length ? <div className="reel-empty"><Image size={28} /><strong>No posts found</strong><p>Publish a Reel, photo, or carousel on this account, then refresh the list.</p></div> : !visible.length ? <div className="reel-empty"><Search size={25} /><strong>No matching posts</strong><p>Try a word from the caption, a post type, a date, or the post ID.</p><button type="button" className="subtle-button" onClick={() => setQuery('')}>Clear search</button></div> : <div className="reel-grid">{visible.map((post) => <div className={`reel-card ${value === post.id ? 'selected' : ''}`} key={post.id}>
-            <button type="button" className="reel-card-main" onClick={() => { onChange(post.id); setOpen(false); }} aria-label={`Select ${postTitle(post)}, ID ${post.id}`}><PostImage post={post} /><span className="reel-card-copy"><strong title={post.caption || undefined}>{postTitle(post)}</strong><small>{postKinds[post.kind].label} · {postDate(post.timestamp) || 'Date unavailable'}</small><small className="reel-id">ID {post.id}</small></span><span className="reel-card-check">{value === post.id && <Check size={15} />}</span></button>
-            {post.permalink && <a className="reel-instagram-link" href={post.permalink} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>View on Instagram <ExternalLink size={13} /></a>}
-          </div>)}</div>}</div>
-          <footer className="reel-dialog-footer"><span>{paging.refreshing ? 'Showing saved results while Instagram refreshes.' : !paging.complete && !paging.nextCursor ? 'This list covers recent posts only.' : value ? `Selected post ID ${value}` : 'Select a post to continue'}</span>{paging.nextCursor && <button type="button" className="subtle-button" disabled={loading} onClick={() => void load({ after: paging.nextCursor! })}>Load older posts</button>}<Dialog.Close className="subtle-button">Done</Dialog.Close></footer>
+          <header className="reel-dialog-header"><div><p className="section-kicker">INSTAGRAM LIBRARY</p><Dialog.Title>{props.multiple ? 'Choose Instagram posts' : 'Choose an Instagram post'}</Dialog.Title><Dialog.Description>Browse Reels, photos, and carousels. Search by caption, type, date, or ID.</Dialog.Description></div><Dialog.Close className="reel-close" aria-label="Close post picker"><X size={21} /></Dialog.Close></header>
+          {toolbar}
+          {results}
+          <footer className="reel-dialog-footer"><span>{paging.refreshing ? 'Showing saved results while Instagram refreshes.' : !paging.complete && !paging.nextCursor ? 'This list covers recent posts only.' : props.multiple ? `${selectionCount} of ${props.limit} selected` : props.value ? `Selected post ID ${props.value}` : 'Select a post to continue'}</span>{paging.nextCursor && <button type="button" className="subtle-button" disabled={loading} onClick={() => void load({ after: paging.nextCursor! })}>Load older posts</button>}<Dialog.Close className={props.multiple ? "primary-button" : "subtle-button"}>{props.multiple && selectionCount ? `Use ${selectionCount} ${selectionCount === 1 ? 'post' : 'posts'}` : "Done"}</Dialog.Close></footer>
         </Dialog.Content>
       </Dialog.Overlay>
     </Dialog.Portal>

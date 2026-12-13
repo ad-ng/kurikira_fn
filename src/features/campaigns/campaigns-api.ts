@@ -6,8 +6,11 @@ export type Campaign = {
   id: string;
   accountId: string;
   mediaId: string;
-  mediaPreview?: (Pick<InstagramPost, "id" | "timestamp"> & InstagramPostThumbnail) | null;
+  mediaPreview?: (Pick<InstagramPost, "id" | "timestamp"> & InstagramPostThumbnail & { caption?: string | null }) | null;
   keyword: string;
+  additionalKeywords?: string[];
+  templateId?: string | null;
+  template?: { name: string } | null;
   replyText: string;
   publicReplyText: string | null;
   qualificationFlow: QualificationFlow | null;
@@ -24,6 +27,7 @@ export const campaignsApi = {
       | "accountId"
       | "mediaId"
       | "keyword"
+      | "additionalKeywords"
       | "replyText"
       | "publicReplyText"
       | "qualificationFlow"
@@ -46,6 +50,7 @@ export const campaignsApi = {
         Campaign,
         | "mediaId"
         | "keyword"
+        | "additionalKeywords"
         | "replyText"
         | "publicReplyText"
         | "qualificationFlow"

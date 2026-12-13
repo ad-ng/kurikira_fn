@@ -14,14 +14,16 @@ import type { QualificationFlow } from '../qualification/qualification-api';
 import { QuestionFlowBuilder } from '../qualification/QuestionFlowBuilder';
 import { campaignsApi, type Campaign } from './campaigns-api';
 import { PublicReplyField } from './PublicReplyField';
+import { CampaignKeywordsField, parseKeywords, validKeywords } from './CampaignKeywordsField';
 
 type Step = 'trigger' | 'reply' | 'options';
 
-export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: Account[]; onClose: () => void; onCreated: (campaign: Campaign) => Promise<void> }) {
+export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated }: { accounts: Account[]; onClose: () => void; onUseTemplate: () => void; onCreated: (campaign: Campaign) => Promise<void> }) {
   const [step, setStep] = useState<Step>('trigger');
   const [accountId, setAccountId] = useState(accounts[0]?.id || '');
   const [mediaId, setMediaId] = useState('');
-  const [keyword, setKeyword] = useState('CHATBOT');
+  const [keywordText, setKeywordText] = useState('CHATBOT');
+  const words = parseKeywords(keywordText);
   const [replyText, setReplyText] = useState('Thanks for commenting! See the demo:');
   const [demoLink, setDemoLink] = useState('');
   const [publicReplyText, setPublicReplyText] = useState('');
@@ -30,21 +32,21 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const missing = [!mediaId && 'a post', !keyword.trim() && 'a keyword', !replyText.trim() && 'a reply message'].filter(Boolean) as string[];
+  const missing = [!mediaId && 'a post', !validKeywords(words) && 'valid keywords', !replyText.trim() && 'a reply message'].filter(Boolean) as string[];
 
   async function save(event: FormEvent) {
     event.preventDefault();
     if (missing.length) { setError(`Add ${missing.join(', ')} to continue.`); return; }
     setSaving(true); setError('');
     try {
-      const campaign = await campaignsApi.createCampaign({ accountId, mediaId, keyword, replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink, active: !paused });
+      const campaign = await campaignsApi.createCampaign({ accountId, mediaId, keyword: words[0], additionalKeywords: words.slice(1), replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink, active: !paused });
       await onCreated(campaign);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create campaign'); }
     finally { setSaving(false); }
   }
 
   const steps: { id: Step; label: string; done: boolean }[] = [
-    { id: 'trigger', label: 'Trigger', done: Boolean(mediaId && keyword.trim()) },
+    { id: 'trigger', label: 'Trigger', done: Boolean(mediaId && validKeywords(words)) },
     { id: 'reply', label: 'Reply', done: Boolean(replyText.trim()) },
     { id: 'options', label: 'Options', done: false },
   ];
@@ -82,12 +84,12 @@ export function NewCampaignDialog({ accounts, onClose, onCreated }: { accounts: 
                     <SelectContent>{accounts.map(account => <SelectItem key={account.id} value={account.id}>@{account.username || account.id}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="campaign-form"><div className="form-grid"><PostPicker id="new-post" label="Instagram post" accountId={accountId} value={mediaId} onChange={setMediaId} /></div></div>
-                <div className="grid gap-2">
-                  <Label htmlFor="new-keyword">Keyword</Label>
-                  <Input id="new-keyword" value={keyword} onChange={event => setKeyword(event.target.value)} required />
-                  <p className="text-sm text-muted">Comments that contain this word, as a whole word, trigger the reply.</p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3">
+                  <p className="text-sm text-muted">Starting from a saved reply?</p>
+                  <Button type="button" variant="secondary" size="sm" onClick={onUseTemplate}>Use a template</Button>
                 </div>
+                <CampaignKeywordsField value={keywordText} onChange={setKeywordText} explainPriority />
+                <PostPicker id="new-post" label="Instagram post" accountId={accountId} value={mediaId} onChange={setMediaId} inline />
               </TabsContent>
 
               <TabsContent value="reply" className="grid gap-5 outline-none">
