@@ -13,7 +13,8 @@ import type { QualificationFlow } from '../qualification/qualification-api';
 import { InstagramDmPreview, type PreviewMessage } from '../qualification/InstagramDmPreview';
 import { campaignsApi } from './campaigns-api';
 import { CampaignMessageWorkspace, CampaignReplyOptions } from './CampaignMessageWorkspace';
-import { CampaignKeywordsField, parseKeywords, validKeywords } from './CampaignKeywordsField';
+import { parseKeywords, validKeywords } from './CampaignKeywordsField';
+import { CampaignTriggerField } from './CampaignTriggerField';
 
 type Step = 'trigger' | 'reply' | 'options';
 
@@ -34,6 +35,7 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
   const username = accounts.find(account => account.id === accountId)?.username;
   const [mediaId, setMediaId] = useState('');
   const [keywordText, setKeywordText] = useState('');
+  const [matchAnyComment, setMatchAnyComment] = useState(false);
   const words = parseKeywords(keywordText);
   const [replyText, setReplyText] = useState('');
   const [demoLink, setDemoLink] = useState('');
@@ -42,14 +44,14 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const triggerReady = Boolean(accountId && mediaId && validKeywords(words));
+  const triggerReady = Boolean(accountId && mediaId && (matchAnyComment || validKeywords(words)));
   const destinationValid = validDestination(demoLink);
   const messageReady = Boolean(replyText.trim() && destinationValid);
   const ready = triggerReady && messageReady;
   const canContinue = step === 'trigger' ? triggerReady : step === 'reply' ? messageReady : ready;
   const optionsStep = step === 'options';
   const stepHint = step === 'trigger' && !triggerReady
-    ? 'Select a post and enter valid trigger keywords to continue.'
+    ? matchAnyComment ? 'Select a post to continue.' : 'Select a post and enter valid trigger keywords to continue.'
     : step === 'reply' && !replyText.trim() ? 'Enter an Instagram DM to continue.' : '';
 
   function changeStep(next: Step) {
@@ -66,7 +68,11 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
     }
     setSaving(true); setError('');
     try {
-      await campaignsApi.createCampaign({ accountId, mediaId, keyword: words[0], additionalKeywords: words.slice(1), replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink: demoLink.trim(), active: true });
+      await campaignsApi.createCampaign({
+        accountId, mediaId, matchAnyComment,
+        ...(!matchAnyComment && { keyword: words[0], additionalKeywords: words.slice(1) }),
+        replyText, publicReplyText: publicReplyText.trim() || null, qualificationFlow, demoLink: demoLink.trim(), active: true,
+      });
       await onCreated();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create campaign'); }
     finally { setSaving(false); }
@@ -87,8 +93,8 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
           <DialogHeader>
             <DialogTitle>New campaign</DialogTitle>
             <DialogDescription>{optionsStep
-              ? 'Set up the replies and preview the Instagram conversation.'
-              : 'Choose a post, set the trigger keywords, and write the Instagram DM people will receive.'}</DialogDescription>
+              ? 'Turn on Public comment reply to send a reply under the comment as well as a DM.'
+              : 'Choose a post and comment trigger, then write the Instagram DM people will receive.'}</DialogDescription>
             <DialogCloseButton />
           </DialogHeader>
 
@@ -117,7 +123,8 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
                   <p className="text-sm text-muted">Starting from a saved reply?</p>
                   <Button type="button" variant="secondary" size="sm" onClick={onUseTemplate}>Use a template</Button>
                 </div>
-                <CampaignKeywordsField value={keywordText} onChange={setKeywordText} explainPriority />
+                <CampaignTriggerField matchAnyComment={matchAnyComment} onModeChange={setMatchAnyComment}
+                  keywordText={keywordText} onKeywordsChange={setKeywordText} />
                 <PostPicker id="new-post" label="Instagram post" accountId={accountId} value={mediaId} onChange={setMediaId} inline />
               </TabsContent>
 
@@ -125,7 +132,7 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
                 <div className="grid gap-2">
                   <Label htmlFor="new-reply">Instagram DM message</Label>
                   <Textarea id="new-reply" value={replyText} onChange={event => setReplyText(event.target.value)} placeholder="Thanks for your interest! How can we help?" rows={5} maxLength={800} aria-describedby="new-message-help" required />
-                  <p id="new-message-help" className="text-sm text-muted">This message is sent to the person’s Instagram inbox when their comment matches a trigger keyword.</p>
+                  <p id="new-message-help" className="text-sm text-muted">This message is sent to the person’s Instagram inbox when their comment triggers the campaign.</p>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="new-link">Destination link (optional)</Label>

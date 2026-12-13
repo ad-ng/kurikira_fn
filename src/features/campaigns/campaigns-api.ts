@@ -9,6 +9,7 @@ export type Campaign = {
   mediaPreview?: (Pick<InstagramPost, "id" | "timestamp"> & InstagramPostThumbnail & { caption?: string | null }) | null;
   keyword: string;
   additionalKeywords?: string[];
+  matchAnyComment?: boolean;
   templateId?: string | null;
   template?: { name: string } | null;
   replyText: string;
@@ -26,14 +27,14 @@ export const campaignsApi = {
       Campaign,
       | "accountId"
       | "mediaId"
-      | "keyword"
       | "additionalKeywords"
+      | "matchAnyComment"
       | "replyText"
       | "publicReplyText"
       | "qualificationFlow"
       | "demoLink"
       | "active"
-    >,
+    > & { keyword?: string },
   ) =>
     request<Campaign>("/api/campaigns", {
       method: "POST",
@@ -51,6 +52,7 @@ export const campaignsApi = {
         | "mediaId"
         | "keyword"
         | "additionalKeywords"
+        | "matchAnyComment"
         | "replyText"
         | "publicReplyText"
         | "qualificationFlow"

@@ -262,7 +262,7 @@ export function ApplyCampaignTemplate({ template, accounts, campaigns, onClose, 
 }
 
 const reviewFields = {
-  keywords: 'Trigger keywords',
+  keywords: 'Comment trigger',
   replyText: 'Private reply',
   publicReplyText: 'Public reply',
   demoLink: 'Link',

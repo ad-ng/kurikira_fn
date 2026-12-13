@@ -13,7 +13,8 @@ import { EditCampaignTemplate } from './CampaignTemplateDialogs';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
-import { CampaignKeywordsField, parseKeywords, validKeywords } from './CampaignKeywordsField';
+import { parseKeywords, validKeywords } from './CampaignKeywordsField';
+import { CampaignTriggerField } from './CampaignTriggerField';
 import { CampaignMessageWorkspace, CampaignReplyOptions } from './CampaignMessageWorkspace';
 import { NewCampaignDialog } from './NewCampaignDialog';
 import { Input, Textarea } from '../../components/ui/input';
@@ -35,7 +36,8 @@ function useLayoutPreference() {
 function campaignDraft(campaign: Campaign) {
   return {
     mediaId: campaign.mediaId,
-    keywordText: [campaign.keyword, ...(campaign.additionalKeywords ?? [])].join(', '),
+    matchAnyComment: campaign.matchAnyComment ?? false,
+    keywordText: campaign.matchAnyComment ? '' : [campaign.keyword, ...(campaign.additionalKeywords ?? [])].join(', '),
     replyText: campaign.replyText,
     publicReplyText: campaign.publicReplyText || '',
     qualificationFlow: campaign.qualificationFlow || null,
@@ -59,10 +61,12 @@ function CampaignEditor({ campaign, username, onSaved, onDeleted, billingRestric
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const words = parseKeywords(draft.keywordText);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  const triggerValid = draft.matchAnyComment || validKeywords(words);
+  const modeChanged = draft.matchAnyComment !== initial.matchAnyComment;
+  const dirty = JSON.stringify({ ...draft, keywordText: draft.matchAnyComment ? '' : draft.keywordText }) !== JSON.stringify(initial);
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!dirty || !validKeywords(words)) return;
+    if (!dirty || !triggerValid) return;
     setSaving(true);
     setError('');
     setNotice('');
@@ -70,7 +74,8 @@ function CampaignEditor({ campaign, username, onSaved, onDeleted, billingRestric
       const [keyword, ...additionalKeywords] = words;
       const updated = await campaignsApi.updateCampaign(campaign.id, {
         ...(draft.mediaId !== initial.mediaId && { mediaId: draft.mediaId }),
-        ...(draft.keywordText !== initial.keywordText && { keyword, additionalKeywords }),
+        ...(modeChanged && { matchAnyComment: draft.matchAnyComment }),
+        ...(!draft.matchAnyComment && (modeChanged || draft.keywordText !== initial.keywordText) && { keyword, additionalKeywords }),
         ...(draft.replyText !== initial.replyText && { replyText: draft.replyText }),
         ...(draft.publicReplyText !== initial.publicReplyText && { publicReplyText: draft.publicReplyText.trim() || null }),
         ...(draft.demoLink !== initial.demoLink && { demoLink: draft.demoLink }),
@@ -101,7 +106,7 @@ function CampaignEditor({ campaign, username, onSaved, onDeleted, billingRestric
           <div className="campaign-editor-section-title">
             <div className="campaign-editor-section-heading">
               <h3 id="campaign-trigger">Comment trigger</h3>
-              <p>Choose the post and the keywords that start this campaign.</p>
+              <p>Choose the post and the comments that start this campaign.</p>
             </div>
             {campaign.template && <Button type="button" variant="secondary" size="sm" onClick={onViewTemplate} className="min-w-0 max-w-full">
               <span className="truncate">From {campaign.template.name}</span>
@@ -110,13 +115,15 @@ function CampaignEditor({ campaign, username, onSaved, onDeleted, billingRestric
           <PostPicker id="media-id" label="Instagram post" accountId={campaign.accountId} value={draft.mediaId}
             currentPost={campaign.mediaPreview?.id === draft.mediaId ? campaign.mediaPreview : undefined}
             onChange={mediaId => setDraft(current => ({ ...current, mediaId }))} />
-          <CampaignKeywordsField value={draft.keywordText} onChange={keywordText => setDraft(current => ({ ...current, keywordText }))} explainPriority />
+          <CampaignTriggerField matchAnyComment={draft.matchAnyComment}
+            onModeChange={matchAnyComment => setDraft(current => ({ ...current, matchAnyComment }))}
+            keywordText={draft.keywordText} onKeywordsChange={keywordText => setDraft(current => ({ ...current, keywordText }))} />
         </section>
 
         <section className="campaign-editor-section" aria-labelledby="campaign-reply">
           <div className="campaign-editor-section-heading">
             <h3 id="campaign-reply">Private reply</h3>
-            <p>Send this Instagram DM when a comment matches a keyword.</p>
+            <p>Send this Instagram DM when a comment triggers the campaign.</p>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="reply-text">Message</Label>
@@ -154,7 +161,7 @@ function CampaignEditor({ campaign, username, onSaved, onDeleted, billingRestric
         <span>{dirty ? 'Unsaved changes' : 'All changes saved'}</span>
         <div className="campaign-save-actions">
           <Button type="button" variant="secondary" onClick={() => setSavingTemplate(true)}>Save as template</Button>
-          <Button className="campaign-message-submit" disabled={!dirty || saving || !validKeywords(words)} type="submit">
+          <Button className="campaign-message-submit" disabled={!dirty || saving || !triggerValid} type="submit">
             {saving ? <RefreshCw size={17} className="spin" /> : <Save size={17} />} Save changes
           </Button>
         </div>
@@ -163,7 +170,7 @@ function CampaignEditor({ campaign, username, onSaved, onDeleted, billingRestric
     {savingTemplate && <EditCampaignTemplate
       initial={{
         name: campaign.keyword,
-        keywords: [campaign.keyword, ...(campaign.additionalKeywords ?? [])],
+        keywords: campaign.matchAnyComment ? [] : [campaign.keyword, ...(campaign.additionalKeywords ?? [])],
         replyText: campaign.replyText, demoLink: campaign.demoLink,
         publicReplyText: campaign.publicReplyText, qualificationFlow: campaign.qualificationFlow,
       }}

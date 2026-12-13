@@ -7,8 +7,8 @@ import { Reveal, Stagger, RevealItem } from '../../components/motion/Reveal';
 import { cn } from '../../lib/utils';
 
 const controls = [
-  ['Choose exactly which post and keyword to use.', 'Only comments with your keyword as a whole word, on your selected post, can match.'],
-  ['Edit your message or pause your campaign.', 'Change the post, keyword, message or link at any time.'],
+  ['Choose which post and comments trigger a reply.', 'Respond to any comment on the selected post or match specific whole words.'],
+  ['Edit your message or pause your campaign.', 'Change the post, trigger, message or link at any time.'],
   ['Review delivered, rejected, and uncertain sends.', 'Delivery depends on Meta’s rules; your activity view shows each result.'],
 ] as const;
 
