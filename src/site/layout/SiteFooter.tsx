@@ -21,6 +21,7 @@ export function SiteFooter() {
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-1">
             {[
               { href: '/#contact', label: 'Support' },
+              { href: '/integrations/', label: 'AI integrations' },
               { href: '/affiliates', label: 'Affiliate program' },
               { href: COMPANY_URL, label: 'NGOGA Digitals ↗', external: true },
               { href: '/privacy/', label: 'Privacy policy' },

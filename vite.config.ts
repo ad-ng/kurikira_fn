@@ -8,14 +8,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
-      name: 'kurikira-legal-pages',
+      name: 'kurikira-static-pages',
       configureServer(server) {
         // Resolve public directory indexes before Vite falls back to the SPA entry point.
         server.middlewares.use((request, _response, next) => {
           const httpRequest = request as typeof request & { url?: string; method?: string };
           if (httpRequest.url && (httpRequest.method === 'GET' || httpRequest.method === 'HEAD')) {
             httpRequest.url = httpRequest.url.replace(
-              /^(\/(?:privacy|terms|data-deletion))\/?(?=\?|$)/,
+              /^(\/(?:privacy|terms|data-deletion|integrations))\/?(?=\?|$)/,
               '$1/index.html',
             );
           }

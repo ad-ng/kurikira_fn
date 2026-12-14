@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Connect your Kurikira workspace to Claude or ChatGPT to report on Instagram campaigns and manage lead stages.">
+  <meta name="theme-color" content="#1a2333">
+  <title>Connect Claude or ChatGPT | Kurikira</title>
+  <link rel="canonical" href="https://www.kurikira.com/integrations/">
+  <link rel="icon" type="image/png" href="/kurikira-icon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="/legal.css">
+  <link rel="stylesheet" href="/integrations.css">
+  <script src="/integrations.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner layout">
+      <a href="/" aria-label="Kurikira home"><img src="/kurikira-logo.png" alt="Kurikira" width="1824" height="450"></a>
+      <a class="home-link" href="/app">Open Kurikira</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="legal-hero integration-hero" aria-labelledby="page-title">
+      <div class="layout">
+        <h1 id="page-title">Connect Kurikira to your AI assistant</h1>
+        <p>Run Instagram campaign reports, find leads, and update lead stages from Claude or ChatGPT.</p>
+      </div>
+    </section>
+
+    <div class="layout integration-content">
+      <section class="connection-url" aria-labelledby="server-label">
+        <h2 id="server-label"><label for="mcp-url">Kurikira server URL</label></h2>
+        <p>Use this URL when your assistant asks for a custom connector.</p>
+        <div class="copy-row">
+          <input id="mcp-url" type="url" value="https://api.kurikira.com/mcp" readonly spellcheck="false">
+          <button id="copy-url" class="integration-button" type="button" hidden>Copy URL</button>
+        </div>
+        <p id="copy-status" class="copy-status" role="status"></p>
+      </section>
+
+      <div class="setup-grid">
+        <section class="setup-card" aria-labelledby="claude-title">
+          <h2 id="claude-title">Claude</h2>
+          <p>Claude Free includes one custom connector. Team and Enterprise workspace rules may apply.</p>
+          <ol>
+            <li>Open <strong>Plugins</strong>, click <strong>+</strong>, and choose <strong>Add custom connector</strong>.</li>
+            <li>Paste the Kurikira server URL and continue.</li>
+            <li>Choose <strong>OAuth</strong> and <strong>Automatic registration (DCR)</strong>.</li>
+            <li>Add the connector, then sign in to Kurikira and review the permissions.</li>
+          </ol>
+          <a class="integration-button" href="https://claude.ai/plugins">Open Claude Plugins</a>
+        </section>
+
+        <section class="setup-card" aria-labelledby="chatgpt-title">
+          <h2 id="chatgpt-title">ChatGPT</h2>
+          <p>Your account must have access to custom MCP servers. A workspace admin may need to set up Kurikira for you.</p>
+          <ol>
+            <li>In ChatGPT on the web, open <strong>Plugins</strong>, click <strong>+</strong>, and choose <strong>Add custom MCP server</strong>.</li>
+            <li>Name it <strong>Kurikira</strong> and paste the server URL.</li>
+            <li>Choose <strong>OAuth</strong> and <strong>Dynamic Client Registration (DCR)</strong> in Advanced OAuth settings.</li>
+            <li>Create the plugin, then continue to Kurikira to sign in and review the permissions.</li>
+          </ol>
+          <a class="integration-button" href="https://chatgpt.com/plugins">Open ChatGPT Plugins</a>
+        </section>
+      </div>
+
+      <section class="integration-next" aria-labelledby="first-report">
+        <h2 id="first-report">Run your first report</h2>
+        <p>Enable Kurikira in your chat and try this prompt.</p>
+        <blockquote>Use Kurikira to summarize my Instagram campaign performance over the last 30 days.</blockquote>
+        <div class="integration-links">
+          <a href="/kurikira-connector-setup.txt" download>Download setup guide</a>
+          <a href="https://api.kurikira.com/oauth/mcp/connections">Manage AI connections</a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="layout footer-layout">
+      <p>NGOGA Digitals</p>
+      <nav aria-label="Footer navigation">
+        <a href="/#contact">Support</a>
+        <a href="/privacy/">Privacy policy</a>
+        <a href="/terms/">Terms &amp; conditions</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

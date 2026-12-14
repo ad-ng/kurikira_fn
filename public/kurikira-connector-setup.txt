@@ -1,0 +1,35 @@
+Connect Kurikira to Claude or ChatGPT
+====================================
+
+Server URL
+https://api.kurikira.com/mcp
+
+Claude
+1. Open https://claude.ai/plugins and choose + > Add custom connector.
+2. Paste the server URL and continue.
+3. Choose OAuth and Automatic registration (DCR).
+4. Add the connector, sign in to Kurikira, and review the permissions.
+
+Claude Free includes one custom connector. Team and Enterprise workspace
+rules may apply.
+
+ChatGPT
+1. Open https://chatgpt.com/plugins and choose + > Add custom MCP server.
+2. Enter Kurikira as the name and paste the server URL.
+3. Choose OAuth. In Advanced OAuth settings, use Dynamic Client Registration
+   (DCR).
+4. Create the plugin, continue to Kurikira, and review the permissions.
+
+Your ChatGPT account must have access to custom MCP servers. A workspace admin
+may need to set up Kurikira for you.
+
+First report
+Enable Kurikira in your chat and try:
+"Use Kurikira to summarize my Instagram campaign performance over the last
+30 days."
+
+Manage or revoke access
+https://api.kurikira.com/oauth/mcp/connections
+
+Help
+https://www.kurikira.com/#contact

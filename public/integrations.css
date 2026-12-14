@@ -1,0 +1,140 @@
+.integration-hero h1 {
+  max-width: 16ch;
+}
+
+.integration-hero p {
+  max-width: 48ch;
+  color: #e5e9ef;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+}
+
+.integration-content {
+  display: grid;
+  gap: 2rem;
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+  max-width: 67rem;
+}
+
+.integration-content h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.45rem;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.integration-content p {
+  margin: 0;
+}
+
+.connection-url,
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  border: 1px solid #d8dce4;
+  border-radius: 1.1rem;
+  padding: clamp(1rem, 3.2vw, 1.75rem);
+}
+
+.connection-url {
+  background: #f8f2ef;
+}
+
+.copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.copy-row input {
+  flex: 1 1 18rem;
+  min-width: 0;
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #b5bdca;
+  border-radius: 0.6rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1rem/1.45 ui-monospace, monospace;
+}
+
+.copy-status {
+  min-height: 1.2rem;
+  font-size: 0.875rem;
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.setup-card ol {
+  margin: 0.35rem 0 0.8rem;
+  padding-inline-start: 1.4rem;
+}
+
+.setup-card li + li {
+  margin-top: 0.45rem;
+}
+
+.integration-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink);
+  border-radius: 0.6rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 0.95rem/1.35 Manrope, Arial, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.integration-button[hidden] {
+  display: none;
+}
+
+.integration-button:hover {
+  background: #394a63;
+}
+
+.integration-button:focus-visible,
+.copy-row input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.setup-card .integration-button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.integration-next blockquote {
+  margin: 0.75rem 0 1rem;
+  border-inline-start: 3px solid var(--accent);
+  padding: 0.25rem 1rem;
+  font-weight: 700;
+}
+
+.integration-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.integration-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 700px) {
+  .setup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
