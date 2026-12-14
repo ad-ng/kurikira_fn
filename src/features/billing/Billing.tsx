@@ -21,6 +21,7 @@ export const errorMessage = (error: unknown) => error instanceof Error ? error.m
 export const unresolved = (payment?: Payment | null) => payment?.status === 'PENDING' || payment?.status === 'UNCERTAIN';
 const monthLabel = (months: number) => `${months} ${months === 1 ? 'month' : 'months'}`;
 const billingTerms = [1, 2, 3, 6, 12];
+const approvalWaitMs = 60_000;
 const supportsTerm = (provider: Provider, months: number) => months >= provider.minMonths && months <= provider.maxMonths;
 const scrollToPayment = () => document.getElementById('mobile-money-payment')?.scrollIntoView({ block: 'start' });
 
@@ -66,8 +67,8 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
   const sending = useRef(false);
   const attemptKey = useRef<string | null>(null);
   const [transaction, setTransaction] = useState<Payment | null>(null);
-  const [pollEnded, setPollEnded] = useState(false);
-  const [pollKey, setPollKey] = useState(0);
+  const [expiredWaitId, setExpiredWaitId] = useState<string | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const storageKey = `kurikira:billing-attempt:${userId}`;
 
   const refresh = useCallback(async () => {
@@ -101,37 +102,64 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
 
   const transactionId = transaction?.id;
   const isOpen = unresolved(transaction);
+  const approvalDeadline = transaction ? Date.parse(transaction.createdAt) + approvalWaitMs : 0;
+  const approvalWaitEnded = isOpen && (expiredWaitId === transactionId || Date.now() >= approvalDeadline);
   const hasOtherOpen = unresolved(data?.openPayment) && data?.openPayment?.id !== transactionId;
+
+  const checkPayment = useCallback(async (id: string, signal: AbortSignal) => {
+    const current = await billingApi.payment(id, signal);
+    if (signal.aborted) return false;
+    setTransaction(current);
+    if (unresolved(current)) return true;
+    setQuote(null);
+    setPhone('');
+    attemptKey.current = null;
+    try { localStorage.removeItem(storageKey); } catch { /* Browser storage is optional. */ }
+    void refresh().catch(cause => setError(errorMessage(cause)));
+    return false;
+  }, [refresh, storageKey]);
+
   useEffect(() => {
-    if (!transactionId || !isOpen) return;
+    if (!transactionId || !isOpen || approvalWaitEnded) return;
     const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    let checks = 0;
-    setPollEnded(false);
-    const check = async () => {
-      checks++;
-      try {
-        const current = await billingApi.payment(transactionId, controller.signal);
-        if (controller.signal.aborted) return;
-        setTransaction(current);
-        if (!unresolved(current)) {
-          setQuote(null);
-          setPhone('');
-          attemptKey.current = null;
-          try { localStorage.removeItem(storageKey); } catch { /* Browser storage is optional. */ }
-          void refresh().catch(cause => setError(errorMessage(cause)));
-          return;
-        }
-      } catch (cause) {
-        if (controller.signal.aborted) return;
-        if (cause instanceof ApiError && cause.status === 401) { setPollEnded(true); return; }
-      }
-      if (checks < 15) timer = setTimeout(() => void check(), 5000);
-      else setPollEnded(true);
+    let pollTimer: ReturnType<typeof setTimeout>;
+    const expire = () => {
+      controller.abort();
+      setExpiredWaitId(transactionId);
     };
-    timer = setTimeout(() => void check(), pollKey ? 0 : 3000);
-    return () => { controller.abort(); clearTimeout(timer); };
-  }, [transactionId, isOpen, pollKey, refresh, storageKey]);
+    const expiryTimer = setTimeout(expire, Math.max(0, approvalDeadline - Date.now()));
+    const check = async () => {
+      try {
+        if (!await checkPayment(transactionId, controller.signal)) return;
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 401) return;
+      }
+      if (!controller.signal.aborted && Date.now() + 5000 < approvalDeadline) {
+        pollTimer = setTimeout(() => void check(), 5000);
+      }
+    };
+    if (Date.now() + 3000 < approvalDeadline) {
+      pollTimer = setTimeout(() => void check(), 3000);
+    }
+    return () => {
+      controller.abort();
+      clearTimeout(pollTimer);
+      clearTimeout(expiryTimer);
+    };
+  }, [transactionId, isOpen, approvalDeadline, approvalWaitEnded, checkPayment]);
+
+  async function checkPaymentStatus() {
+    if (!transactionId || checkingStatus) return;
+    setCheckingStatus(true);
+    setError('');
+    try {
+      await checkPayment(transactionId, AbortSignal.timeout(10_000));
+    } catch {
+      setError('Couldn’t check the payment status. Please try again.');
+    } finally {
+      setCheckingStatus(false);
+    }
+  }
 
   function clearAttempt() {
     attemptKey.current = null;
@@ -148,7 +176,7 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
       try { localStorage.setItem(storageKey, key); } catch { /* Browser storage is optional. */ }
       const current = await billingApi.initiate({ ...quote, idempotencyKey: key });
       clearAttempt();
-      setTransaction(current); setPhone(''); setQuote(null); setPollEnded(false);
+      setTransaction(current); setPhone(''); setQuote(null);
     } catch (cause) {
       setError(errorMessage(cause));
       if (cause instanceof ApiError && (cause.status === 400 || cause.status === 409)) {
@@ -238,8 +266,9 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
         </header>
         {sandbox && <p className="client-billing-sandbox"><strong>PawaPay sandbox.</strong> Only test payments are available.</p>}
         {transaction && <div className={`billing-payment-state client-payment-${transaction.status.toLowerCase()}`} role="status">
-          <strong>{paymentLabels[transaction.status]} · {money(transaction.amount, transaction.currency)} · {transaction.durationDays} days</strong>
-          <p>{transaction.status === 'PENDING' ? 'Approve the payment on your phone and wait for confirmation.'
+          <strong>{approvalWaitEnded ? 'Confirmation delayed' : paymentLabels[transaction.status]} · {money(transaction.amount, transaction.currency)} · {transaction.durationDays} days</strong>
+          <p>{approvalWaitEnded ? 'We haven’t received a final result from your Mobile Money provider. Check the status before trying again.'
+            : transaction.status === 'PENDING' ? 'Approve the payment on your phone and wait for confirmation.'
             : transaction.status === 'UNCERTAIN' ? 'We’re verifying this payment. Keep your payment reference for support.'
               : transaction.status === 'FAILED' ? (
                 transaction.failureCode === 'INSUFFICIENT_BALANCE'
@@ -249,10 +278,12 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
                 : transaction.environment === 'SANDBOX' ? 'Your test payment was verified. Your subscription dates are unchanged.'
                   : 'Your payment was verified. Your updated access dates appear under Your subscription.'}</p>
           <small className="billing-reference">{transaction.id}</small>
-          {isOpen && paymentProvider?.pinInstructions.map(instruction => <p key={instruction}>{instruction}</p>)}
-          {isOpen && pollEnded && <button type="button" className="subtle-button" onClick={() => setPollKey(key => key + 1)}>Check payment status</button>}
+          {isOpen && !approvalWaitEnded && paymentProvider?.pinInstructions.map(instruction => <p key={instruction}>{instruction}</p>)}
+          {approvalWaitEnded && <button type="button" className="subtle-button" disabled={checkingStatus} onClick={() => void checkPaymentStatus()}>
+            {checkingStatus ? 'Checking…' : 'Check payment status'}
+          </button>}
         </div>}
-        {hasOtherOpen ? <button type="button" className="subtle-button" onClick={() => setTransaction(data.openPayment)}>View the payment awaiting verification</button> : isOpen ? null : !plan.available ? <p>Subscriptions are currently unavailable.</p>
+        {hasOtherOpen ? <button type="button" className="subtle-button" disabled={checkingStatus} onClick={() => setTransaction(data.openPayment)}>View the payment awaiting verification</button> : isOpen ? null : !plan.available ? <p>Subscriptions are currently unavailable.</p>
           : providerError ? <><p className="form-error" role="alert">{providerError}</p><button className="subtle-button" onClick={loadProviders}>Reload providers</button></>
             : !providerInfo ? <p role="status">Loading payment providers…</p>
               : !terms.length ? <p>No Mobile Money provider is available for this offer.</p>
@@ -299,8 +330,8 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
             <td>{payment.durationDays} days</td>
             <td>{payment.provider === manualPaymentProvider ? 'Manual payment' : providerInfo?.providers.find(item => item.id === payment.provider)?.name ?? payment.provider}</td>
             <td>{paymentLabels[payment.status]}{payment.environment === 'SANDBOX' ? ' · Sandbox' : ''}</td>
-            <td><button type="button" className="subtle-button billing-reference" disabled={busy} onClick={() => {
-              setTransaction(payment); setQuote(null); setPollKey(0); scrollToPayment();
+            <td><button type="button" className="subtle-button billing-reference" disabled={busy || checkingStatus} onClick={() => {
+              setTransaction(payment); setQuote(null); scrollToPayment();
             }}>{payment.id}</button></td></tr>)}
         </tbody></table></div> : <p>No payments yet.</p>}
       <BillingPager page={page} pageSize={20} total={data.count} onChange={setPage} />
