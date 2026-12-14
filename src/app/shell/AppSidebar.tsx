@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LogOut } from 'lucide-react';
+import { ArrowUpRight, LogOut, Plug } from 'lucide-react';
 import { Wordmark, BrandMark } from '../../shared/Brand';
 import { cn } from '../../lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
@@ -14,6 +14,8 @@ import { SubscriptionProgress } from './SubscriptionProgress';
 const STORE = 'kurikira-sidebar';
 const EXPANDED = 264;
 const COLLAPSED = 76;
+const navItemClass = 'group relative flex h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold tracking-tight transition-colors';
+const inactiveNavItemClass = 'text-muted hover:bg-raised hover:text-foreground';
 
 export function useSidebarCollapsed() {
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -33,9 +35,9 @@ function NavButton({ item, active, collapsed, onSelect }: { item: ReturnType<typ
       aria-label={item.label}
       onClick={onSelect}
       className={cn(
-        'group relative flex h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold tracking-tight transition-colors',
+        navItemClass,
         collapsed && 'justify-center px-0',
-        active ? 'bg-foreground text-background' : 'text-muted hover:bg-raised hover:text-foreground',
+        active ? 'bg-foreground text-background' : inactiveNavItemClass,
       )}
     >
       <Icon size={19} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
@@ -47,9 +49,25 @@ function NavButton({ item, active, collapsed, onSelect }: { item: ReturnType<typ
 }
 
 function NavList({ view, user, collapsed, onView }: { view: View; user: User | null; collapsed: boolean; onView: (view: View) => void }) {
+  const integrationsLink = (
+    <a
+      href="/integrations/"
+      target="_blank"
+      rel="noopener"
+      aria-label="AI Integrations (opens in a new tab)"
+      className={cn(navItemClass, inactiveNavItemClass, 'no-underline', collapsed && 'justify-center px-0')}
+    >
+      <Plug size={19} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
+      {!collapsed && <>
+        <span className="truncate">AI Integrations</span>
+        <ArrowUpRight size={15} className="ml-auto shrink-0" aria-hidden="true" />
+      </>}
+    </a>
+  );
   return (
     <nav aria-label="Main navigation" className="flex min-h-0 flex-col gap-1">
       {navItems(user).filter(item => item.id !== 'profile').map(item => <NavButton key={item.id} item={item} active={view === item.id} collapsed={collapsed} onSelect={() => onView(item.id)} />)}
+      {collapsed ? <Tooltip><TooltipTrigger asChild>{integrationsLink}</TooltipTrigger><TooltipContent side="right">AI Integrations</TooltipContent></Tooltip> : integrationsLink}
     </nav>
   );
 }
