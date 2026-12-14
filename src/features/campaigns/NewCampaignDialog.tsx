@@ -137,7 +137,7 @@ export function NewCampaignDialog({ accounts, onClose, onUseTemplate, onCreated 
                 <div className="grid gap-2">
                   <Label htmlFor="new-link">Destination link (optional)</Label>
                   <Input id="new-link" type="url" value={demoLink} onChange={event => setDemoLink(event.target.value)} placeholder="Paste a link starting with https://" aria-describedby="new-link-help" aria-invalid={!destinationValid} />
-                  <p id="new-link-help" className={destinationValid ? 'text-sm text-muted' : 'text-sm text-danger'}>{destinationValid ? 'Kurikira sends a tracked link that opens this URL.' : 'Enter a valid link starting with https:// or http://.'}</p>
+                  <p id="new-link-help" className={destinationValid ? 'text-sm text-muted' : 'text-sm text-danger'}>{destinationValid ? 'This URL appears in the first DM.' : 'Enter a valid link starting with https:// or http://.'}</p>
                 </div>
                 <InstagramDmPreview message={replyText} link={demoLink} flow={qualificationFlow} username={username} />
               </TabsContent>

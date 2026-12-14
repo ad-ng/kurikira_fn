@@ -4308,6 +4308,8 @@ select {
 }
 
 .campaign-message-editor {
+    /* Keep hidden form inputs inside the editor's scroll area. */
+    position: relative;
     padding: clamp(16px, 3vw, 42px);
     overflow-y: auto;
     overscroll-behavior: contain;

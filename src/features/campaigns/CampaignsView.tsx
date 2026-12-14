@@ -136,7 +136,7 @@ function CampaignEditor({ campaign, username, onSaved, onDeleted, billingRestric
             <Input id="demo-link" type="url" value={draft.demoLink} aria-describedby="demo-link-help"
               onFocus={() => setPreviewMessage('opening')}
               onChange={event => setDraft({ ...draft, demoLink: event.target.value })} />
-            <p id="demo-link-help" className="text-sm text-muted">Kurikira sends a tracked link that opens this URL.</p>
+            <p id="demo-link-help" className="text-sm text-muted">This URL appears in the first DM.</p>
           </div>
         </section>
 

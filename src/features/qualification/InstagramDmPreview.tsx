@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, MessageCircle, RotateCcw } from 'lucide-react';
 import { InstagramMark } from '../../components/brand/InstagramMark';
-import { API_BASE } from '../../shared/http';
 import { defaultStartButtonLabel, qualificationApi, type PreviewButtonFormat, type QualificationFlow, type QualificationQuestion } from './qualification-api';
 
 export type PreviewMessage = 'opening' | 'completion' | `question-${string}`;
@@ -90,7 +89,7 @@ function ConversationPreview({ message, link, flow, username, focusMessage, form
   const thread = useRef<HTMLDivElement>(null);
   const text = message.trim() || 'Your opening message appears here.';
   const destination = link.trim();
-  const outgoing = destination ? [text, API_BASE + '/r/' + 'x'.repeat(24)].join(' ') : text;
+  const outgoing = destination ? `${text} ${destination}` : text;
   const startLabel = flow?.startButtonLabel?.trim() || defaultStartButtonLabel;
   const questions = flow?.questions ?? [];
   const question = interactive && started ? questions[answers.length] : undefined;
