@@ -22,14 +22,14 @@
     <header class="legal-hero">
       <div class="layout">
         <h1>Privacy policy</h1>
-        <p>Last updated <time datetime="2026-11-10">10 November 2026</time></p>
+        <p>Last updated <time datetime="2026-12-14">14 December 2026</time></p>
       </div>
     </header>
     <article class="legal-content layout">
       <p class="legal-intro">How information moves through Kurikira, and the choices you have.</p>
       <section>
         <h2>Who we are</h2>
-        <p>Kurikira is provided by NGOGA Digitals. This policy explains how we handle information when you use the Kurikira website and Instagram comment-to-private-reply service. For privacy requests, contact us at <a href="mailto:info@ngogadigitals.com">info@ngogadigitals.com</a>.</p>
+        <p>Kurikira is provided by NGOGA Digitals. This policy explains how we handle information when you use the Kurikira website, Instagram campaign tools, and optional AI connectors. For privacy requests, contact us at <a href="mailto:info@ngogadigitals.com">info@ngogadigitals.com</a>.</p>
       </section>
       <section>
         <h2>Information we handle</h2>
@@ -42,6 +42,14 @@
       <section>
         <h2>Meta and other service providers</h2>
         <p>Connecting Instagram redirects you through Meta’s authorization process. Kurikira uses Meta’s APIs to access the connected account’s permitted Reels and comment events and to request private replies. Meta’s own terms and privacy practices also apply to your use of Instagram. Hosting, database, and infrastructure providers may process data on our behalf to operate the service.</p>
+      </section>
+      <section>
+        <h2 id="ai-connectors">AI connectors</h2>
+        <p>You can connect your Kurikira workspace to ChatGPT (OpenAI), Claude (Anthropic), or another compatible AI service. You sign in on Kurikira and approve the requested permissions. Kurikira uses those permissions to identify your workspace, retrieve the information requested by the service, and update a selected lead’s stage if you grant write access. Your Kurikira password and Meta access credentials stay with Kurikira.</p>
+        <p>Depending on the tool used, Kurikira sends the connected AI service campaign and Instagram post identifiers, trigger keywords, campaign status and dates, Instagram account usernames, reporting dates, and aggregate performance counts. Lead tools can send lead identifiers, Instagram usernames, campaign references, last comment activity dates, and pipeline stages. A lead search can use an Instagram username or display name provided through the connector. Connector responses exclude lead email addresses, phone numbers, private notes, comment text, and conversation history.</p>
+        <p>The AI provider receives the tool response and may include it in your conversation. Its own privacy policy, settings, and retention rules apply to copies it receives. Review those settings before connecting a workspace that contains other people’s information.</p>
+        <p>Kurikira stores the connection’s account and workspace references, client information, permissions, and expiration dates, along with hashed authorization codes and tokens. Authorization codes expire after five minutes. Access tokens expire within one hour, and connections with refresh access expire within 30 days of setup. Expired connection records are removed during periodic cleanup.</p>
+        <p>To revoke access, open <a href="https://api.kurikira.com/oauth/mcp/connections">Kurikira AI connections</a>, sign in if prompted, and choose <strong>Disconnect</strong> next to the connection you want to remove. This blocks new requests from that connection. Use your AI provider’s controls to manage copies it already holds.</p>
       </section>
       <section>
         <h2>Storage, security, and retention</h2>
