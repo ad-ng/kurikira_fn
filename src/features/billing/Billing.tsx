@@ -241,7 +241,11 @@ export function Billing({ userId, refreshKey, summary, onAccessRefresh }: {
           <strong>{paymentLabels[transaction.status]} · {money(transaction.amount, transaction.currency)} · {transaction.durationDays} days</strong>
           <p>{transaction.status === 'PENDING' ? 'Approve the payment on your phone and wait for confirmation.'
             : transaction.status === 'UNCERTAIN' ? 'We’re verifying this payment. Keep your payment reference for support.'
-              : transaction.status === 'FAILED' ? 'The provider reported that the payment failed. You can try again.'
+              : transaction.status === 'FAILED' ? (
+                transaction.failureCode === 'INSUFFICIENT_BALANCE'
+                  ? 'Your Mobile Money balance is too low. Top up your wallet or use a different Mobile Money number, then try again.'
+                  : 'The provider reported that the payment failed. You can try again.'
+              )
                 : transaction.environment === 'SANDBOX' ? 'Your test payment was verified. Your subscription dates are unchanged.'
                   : 'Your payment was verified. Your updated access dates appear under Your subscription.'}</p>
           <small className="billing-reference">{transaction.id}</small>
